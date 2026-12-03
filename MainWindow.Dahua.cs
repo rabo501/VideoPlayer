@@ -2187,10 +2187,12 @@ namespace VideoPlayer
             if (_dahuaTimelineSelectionStart == null || _dahuaTimelineSelectionEnd == null) return;
             DateTime start = _dahuaTimelineSelectionStart.Value <= _dahuaTimelineSelectionEnd.Value ? _dahuaTimelineSelectionStart.Value : _dahuaTimelineSelectionEnd.Value;
             DateTime finish = _dahuaTimelineSelectionStart.Value <= _dahuaTimelineSelectionEnd.Value ? _dahuaTimelineSelectionEnd.Value : _dahuaTimelineSelectionStart.Value;
-            if (finish <= start ||
-                !DahuaSessionService.TryBuildArchiveSegments(
+            string selectionError = string.Empty;
+            bool validSelection = finish > start &&
+                DahuaSessionService.TryBuildArchiveSegments(
                     ViewModel.Dahua.ArchiveRecords, GetSelectedDahuaArchiveChannel(),
-                    start, finish, out _, out string selectionError))
+                    start, finish, out _, out selectionError);
+            if (!validSelection)
             {
                 _dahuaTimelineSelectionStart = null;
                 _dahuaTimelineSelectionEnd = null;
