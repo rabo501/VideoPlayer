@@ -15,11 +15,10 @@ namespace VideoPlayer
 
         public CaseRepository(string? directory = null)
         {
-            string baseDir = directory ?? AppContext.BaseDirectory;
-            Directory.CreateDirectory(baseDir);
+            string databasePath = VideoPlayerDatabasePath.Resolve(directory);
             _connectionString = new SqliteConnectionStringBuilder
             {
-                DataSource = Path.Combine(baseDir, "VideoPlayer.db"),
+                DataSource = databasePath,
                 Mode = SqliteOpenMode.ReadWriteCreate,
                 Cache = SqliteCacheMode.Shared
             }.ToString();

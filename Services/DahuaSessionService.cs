@@ -223,38 +223,6 @@ namespace VideoPlayer
             }
         }
 
-        public DahuaConnectionResult Connect(DahuaDeviceItem device)
-        {
-            ArgumentNullException.ThrowIfNull(device);
-            var init = EnsureSdkInitialized();
-            if (!init.Success)
-                return new DahuaConnectionResult(false, init.StatusMessage, 0, null);
-
-            Disconnect();
-
-            string ip = device.ConnectionAddress;
-            string user = device.Username ?? string.Empty;
-            string pass = device.Password ?? string.Empty;
-
-            var deviceInfo = DahuaNetSdk.NET_DEVICEINFO.Create();
-            int err = 0;
-            IntPtr loginId = DahuaNetSdk.CLIENT_Login(ip, device.Port, user, pass, ref deviceInfo, ref err);
-            if (loginId == IntPtr.Zero)
-            {
-                uint lastError = DahuaNetSdk.CLIENT_GetLastError();
-                return new DahuaConnectionResult(false, $"Błąd logowania do {ip}. {DahuaNetSdk.GetErrorDescription(lastError)}", 0, null);
-            }
-
-            LoginId = loginId;
-            ConnectedDeviceId = device.Id;
-            DeviceChannelCount = Math.Max(0, (int)deviceInfo.byChanNum);
-            if (DeviceChannelCount > 0)
-                device.EnsureDefaultChannels(DeviceChannelCount);
-
-            ActiveChannelNumbers = TryQueryActiveChannelNumbers(device, out var active) ? active : null;
-            return new DahuaConnectionResult(true, null, DeviceChannelCount, ActiveChannelNumbers);
-        }
-
         public async Task<DahuaConnectionResult> ConnectAsync(DahuaDeviceItem device, CancellationToken ct = default)
         {
             ArgumentNullException.ThrowIfNull(device);
@@ -290,7 +258,8 @@ namespace VideoPlayer
 
             if (ct.IsCancellationRequested)
             {
-                try { DahuaNetSdk.CLIENT_Logout(loginOutcome.LoginId); } catch { }
+                try { DahuaNetSdk.CLIENT_Logout(loginOutcome.LoginId); }
+                catch (Exception ex) { ApplicationDiagnostics.WriteFailure("Dahua logout after cancelled connection failed", ex); }
                 ct.ThrowIfCancellationRequested();
             }
 
@@ -310,7 +279,8 @@ namespace VideoPlayer
             StopAllArchivePlaybacks();
             if (LoginId != IntPtr.Zero)
             {
-                try { DahuaNetSdk.CLIENT_Logout(LoginId); } catch { }
+                try { DahuaNetSdk.CLIENT_Logout(LoginId); }
+                catch (Exception ex) { ApplicationDiagnostics.WriteFailure("Dahua logout failed", ex); }
                 LoginId = IntPtr.Zero;
             }
             ConnectedDeviceId = null;
@@ -322,13 +292,6 @@ namespace VideoPlayer
             device != null &&
             LoginId != IntPtr.Zero &&
             string.Equals(ConnectedDeviceId, device.Id, StringComparison.Ordinal);
-
-        public static bool TryQueryActiveChannelNumbers(DahuaDeviceItem device, out HashSet<int> activeChannels)
-        {
-            HashSet<int>? result = TryQueryActiveChannelNumbersAsync(device, CancellationToken.None).GetAwaiter().GetResult();
-            activeChannels = result ?? new HashSet<int>();
-            return result != null;
-        }
 
         public static async Task<HashSet<int>?> TryQueryActiveChannelNumbersAsync(DahuaDeviceItem device, CancellationToken ct = default)
         {
@@ -511,7 +474,8 @@ namespace VideoPlayer
         public static void StopRealPlay(IntPtr handle)
         {
             if (handle == IntPtr.Zero) return;
-            try { DahuaNetSdk.CLIENT_StopRealPlayEx(handle); } catch { }
+            try { DahuaNetSdk.CLIENT_StopRealPlayEx(handle); }
+            catch (Exception ex) { ApplicationDiagnostics.WriteFailure("Stopping Dahua live stream failed", ex); }
         }
 
         public IntPtr StartPlayBackByTime(int channelNumber, DateTime start, DateTime end, IntPtr windowHandle)
@@ -587,7 +551,8 @@ namespace VideoPlayer
         public static void StopPlayBack(IntPtr handle)
         {
             if (handle == IntPtr.Zero) return;
-            try { DahuaNetSdk.CLIENT_StopPlayBack(handle); } catch { }
+            try { DahuaNetSdk.CLIENT_StopPlayBack(handle); }
+            catch (Exception ex) { ApplicationDiagnostics.WriteFailure("Stopping Dahua archive playback failed", ex); }
         }
 
         public static void ConfigureRecordModes(IntPtr login)
@@ -1138,7 +1103,8 @@ namespace VideoPlayer
             Disconnect();
             if (IsSdkInitialized)
             {
-                try { DahuaNetSdk.CLIENT_Cleanup(); } catch { }
+                try { DahuaNetSdk.CLIENT_Cleanup(); }
+                catch (Exception ex) { ApplicationDiagnostics.WriteFailure("Dahua SDK cleanup failed", ex); }
                 IsSdkInitialized = false;
             }
             _archiveAvailabilitySemaphore.Dispose();

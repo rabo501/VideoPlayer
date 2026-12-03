@@ -474,10 +474,10 @@ namespace VideoPlayer
                         list.Add(new DahuaChannelInfo { Number = i + 1, Name = name });
                 }
             }
-            catch
+            catch (Exception ex)
             {
-                // If the SDK rejects this operation, return an empty list.
-                // The caller preserves the local operator configuration.
+                // Preserve local operator configuration, while keeping the SDK failure diagnosable.
+                ApplicationDiagnostics.WriteFailure("Dahua channel-name query failed", ex);
             }
 
             return list;
@@ -522,7 +522,10 @@ namespace VideoPlayer
                     }
                 }
             }
-            catch { }
+            catch (Exception ex)
+            {
+                ApplicationDiagnostics.WriteFailure("Dahua preset query through NetSDK failed", ex);
+            }
 
             return presets;
         }

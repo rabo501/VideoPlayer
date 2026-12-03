@@ -19,9 +19,9 @@ namespace VideoPlayer
 
         public HistoryService(string? directory = null)
         {
-            _directory = directory ?? AppContext.BaseDirectory;
+            _databasePath = VideoPlayerDatabasePath.Resolve(directory);
+            _directory = Path.GetDirectoryName(_databasePath)!;
             Directory.CreateDirectory(_directory);
-            _databasePath = Path.Combine(_directory, "VideoPlayer.db");
             _connectionString = new SqliteConnectionStringBuilder
             {
                 DataSource = _databasePath,

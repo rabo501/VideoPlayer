@@ -200,16 +200,6 @@ namespace VideoPlayer.ViewModels
             StatusText = $"Usunięto urządzenie '{device.Name}'.";
         }
 
-        public DahuaConnectionResult Connect(DahuaDeviceItem device)
-        {
-            StatusText = $"Logowanie do {device.ConnectionAddress}:{device.Port}…";
-            DahuaConnectionResult result = Session.Connect(device);
-            IsConnected = result.Success;
-            if (!result.Success && !string.IsNullOrWhiteSpace(result.ErrorMessage))
-                StatusText = result.ErrorMessage;
-            return result;
-        }
-
         public async Task<DahuaConnectionResult> ConnectAsync(DahuaDeviceItem device, CancellationToken ct = default)
         {
             if (IsConnecting)
