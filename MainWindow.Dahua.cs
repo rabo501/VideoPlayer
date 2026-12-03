@@ -1788,44 +1788,34 @@ namespace VideoPlayer
         {
             if (DahuaPlaybackPositionSlider == null || DahuaMultiPlaybackHandles.Count == 0) return;
 
-            double visibleHours = 24.0 / _dahuaRecordingTimelineZoom;
-            DateTime selectedDay = (DahuaStartDatePicker.SelectedDate ?? _dahuaPlaybackRangeStart.Date).Date;
-            double viewStartHour = Math.Clamp(_dahuaRecordingTimelineStartHour, 0, 24.0 - visibleHours);
-            double viewEndHour = viewStartHour + visibleHours;
+            // Suwak obejmuje CAŁY uruchomiony zakres archiwum. Nie może być
+            // ograniczany powiększeniem ani aktualnym wycinkiem osi godzin.
+            double duration = GetDahuaPlaybackDurationSeconds();
             double elapsed = GetDahuaPlaybackElapsedSeconds();
             DateTime playheadTime = _dahuaPlaybackRangeStart.AddSeconds(elapsed);
 
-            // Oś godzin i suwak muszą korzystać z tej samej daty kalendarzowej.
-            if (keepPlayheadVisible && playheadTime.Date != selectedDay)
-            {
-                selectedDay = playheadTime.Date;
-                DahuaStartDatePicker.SelectedDate = selectedDay;
-            }
+            DahuaPlaybackPositionSlider.Minimum = 0;
+            DahuaPlaybackPositionSlider.Maximum = duration;
+            DahuaPlaybackPositionSlider.Value = Math.Clamp(elapsed, 0, duration);
 
+            // Oś godzin pozostaje osobnym, powiększanym widokiem. Przy odtwarzaniu
+            // przesuwamy ją tak, aby aktualna pozycja była widoczna.
             if (keepPlayheadVisible)
             {
-                double playheadHour = (playheadTime - selectedDay).TotalHours;
-                if (playheadHour < viewStartHour || playheadHour > viewEndHour)
+                DateTime selectedDay = (DahuaStartDatePicker.SelectedDate ?? _dahuaPlaybackRangeStart.Date).Date;
+                if (playheadTime.Date != selectedDay)
+                    DahuaStartDatePicker.SelectedDate = playheadTime.Date;
+
+                double visibleHours = 24.0 / _dahuaRecordingTimelineZoom;
+                double playheadHour = playheadTime.TimeOfDay.TotalHours;
+                double viewStart = Math.Clamp(_dahuaRecordingTimelineStartHour, 0, 24.0 - visibleHours);
+                if (playheadHour < viewStart || playheadHour > viewStart + visibleHours)
                 {
                     _dahuaRecordingTimelineStartHour = Math.Clamp(
                         playheadHour - visibleHours * 0.15, 0, 24.0 - visibleHours);
-                    viewStartHour = _dahuaRecordingTimelineStartHour;
-                    viewEndHour = viewStartHour + visibleHours;
                     RefreshDahuaRecordingTimeline();
                 }
             }
-
-            // Wartość suwaka to sekundy od początku odtwarzania, a jego zakres
-            // odpowiada dokładnie widocznemu przedziałowi osi godzin.
-            DateTime visibleStart = selectedDay.AddHours(viewStartHour);
-            DateTime visibleEnd = selectedDay.AddHours(viewEndHour);
-            double minOffset = (visibleStart - _dahuaPlaybackRangeStart).TotalSeconds;
-            double maxOffset = (visibleEnd - _dahuaPlaybackRangeStart).TotalSeconds;
-            if (maxOffset <= minOffset) maxOffset = minOffset + 1;
-
-            DahuaPlaybackPositionSlider.Minimum = minOffset;
-            DahuaPlaybackPositionSlider.Maximum = maxOffset;
-            DahuaPlaybackPositionSlider.Value = Math.Clamp(elapsed, minOffset, maxOffset);
         }
 
         private void RefreshDahuaArchiveSelectedChannelsSummary()
