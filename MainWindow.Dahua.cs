@@ -2187,13 +2187,16 @@ namespace VideoPlayer
             if (_dahuaTimelineSelectionStart == null || _dahuaTimelineSelectionEnd == null) return;
             DateTime start = _dahuaTimelineSelectionStart.Value <= _dahuaTimelineSelectionEnd.Value ? _dahuaTimelineSelectionStart.Value : _dahuaTimelineSelectionEnd.Value;
             DateTime finish = _dahuaTimelineSelectionStart.Value <= _dahuaTimelineSelectionEnd.Value ? _dahuaTimelineSelectionEnd.Value : _dahuaTimelineSelectionStart.Value;
-            DahuaRecordItem? startRecord = FindDahuaRecordAt(start, GetSelectedDahuaArchiveChannel());
-            DahuaRecordItem? endRecord = FindDahuaRecordAt(finish, GetSelectedDahuaArchiveChannel());
-            if (finish <= start || startRecord == null || endRecord == null || !ReferenceEquals(startRecord, endRecord))
+            if (finish <= start ||
+                !DahuaSessionService.TryBuildArchiveSegments(
+                    ViewModel.Dahua.ArchiveRecords, GetSelectedDahuaArchiveChannel(),
+                    start, finish, out _, out string selectionError))
             {
                 _dahuaTimelineSelectionStart = null;
                 _dahuaTimelineSelectionEnd = null;
-                ViewModel.Dahua.PlaybackSyncStatusText = "Zaznaczenie musi mieścić się w jednym zielonym, ciągłym fragmencie nagrania. Spróbuj ponownie.";
+                ViewModel.Dahua.PlaybackSyncStatusText = finish <= start
+                    ? "Koniec zaznaczenia musi być późniejszy niż początek."
+                    : selectionError;
                 RefreshDahuaRecordingTimeline();
                 e.Handled = true;
                 return;
