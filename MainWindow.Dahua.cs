@@ -50,6 +50,8 @@ namespace VideoPlayer
         private int _dahuaLiveStartRequestId;
         private IReadOnlyList<IntPtr> DahuaMultiPlaybackHandles => ViewModel.Dahua.GetArchivePlaybackHandles();
         private readonly HashSet<int> _dahuaArchiveSelectedChannels = new();
+        // Kanał główny to ostatnio wskazana kamera; pozostałe zaznaczenia służą do multi-view.
+        private int? _dahuaArchivePrimaryChannel;
         private bool _dahuaUpdatingArchiveChannelChecks;
         private readonly DispatcherTimer _dahuaPlaybackUiTimer = new() { Interval = TimeSpan.FromSeconds(1) };
         private DateTime _dahuaPlaybackRangeStart;
@@ -318,6 +320,8 @@ namespace VideoPlayer
 
             _dahuaCurrentChannel = dev.Channel;
             ViewModel.Dahua.CurrentChannel = dev.Channel;
+            if (_dahuaArchivePrimaryChannel == null || !_currentDahuaDevice.Channels.Any(channel => channel.Number == _dahuaArchivePrimaryChannel.Value))
+                _dahuaArchivePrimaryChannel = dev.Channel;
             RefreshDahuaChannelLists();
             RefreshDahuaPresetsList();
             BuildDahuaArchiveChannelChecks();
@@ -1161,11 +1165,16 @@ namespace VideoPlayer
 
         private void SyncDahuaArchivePrimaryChannelFromChecks()
         {
-            int? primary = DahuaArchiveChannelChecksPanel.Children.OfType<CheckBox>()
-                .Where(check => check.IsChecked == true)
-                .Select(check => check.Tag is int number ? (int?)number : null)
-                .FirstOrDefault(number => number.HasValue);
-            if (!primary.HasValue) return;
+            var selectedChannels = DahuaArchiveChannelChecksPanel.Children.OfType<CheckBox>()
+                .Where(check => check.IsChecked == true && check.Tag is int)
+                .Select(check => (int)check.Tag).ToHashSet();
+            if (selectedChannels.Count == 0) return;
+
+            // Nie wybieraj automatycznie najniższego numeru kanału.
+            // Kanałem wyszukiwania jest ostatnio wskazana kamera, o ile nadal jest zaznaczona.
+            if (!_dahuaArchivePrimaryChannel.HasValue || !selectedChannels.Contains(_dahuaArchivePrimaryChannel.Value))
+                _dahuaArchivePrimaryChannel = selectedChannels.OrderBy(number => number).First();
+            int primary = _dahuaArchivePrimaryChannel.Value;
 
             for (int i = 0; i < DahuaArchiveChannelBox.Items.Count; i++)
             {
@@ -1208,6 +1217,11 @@ namespace VideoPlayer
             _dahuaArchiveSelectedChannels.Clear();
             foreach (var check in DahuaArchiveChannelChecksPanel.Children.OfType<CheckBox>().Where(check => check.IsChecked == true))
                 if (check.Tag is int number) _dahuaArchiveSelectedChannels.Add(number);
+
+            if (changed.IsChecked == true)
+                _dahuaArchivePrimaryChannel = (int)changed.Tag;
+            else if (_dahuaArchivePrimaryChannel == (int)changed.Tag)
+                _dahuaArchivePrimaryChannel = _dahuaArchiveSelectedChannels.OrderBy(number => number).Cast<int?>().FirstOrDefault();
 
             UpdateDahuaArchiveChannelCheckStates();
             SyncDahuaArchivePrimaryChannelFromChecks();
@@ -1813,6 +1827,8 @@ namespace VideoPlayer
             }
 
             var channels = _dahuaArchiveSelectedChannels.OrderBy(channel => channel).ToList();
+            if (_dahuaArchivePrimaryChannel.HasValue && channels.Remove(_dahuaArchivePrimaryChannel.Value))
+                channels.Insert(0, _dahuaArchivePrimaryChannel.Value);
             if (channels.Count == 0)
             {
                 int defaultChannel = GetSelectedDahuaArchiveChannel();
@@ -1823,7 +1839,9 @@ namespace VideoPlayer
 
             string summary = string.Join(", ", channels.Select(channel =>
                 $"{_currentDahuaDevice.GetChannelName(channel)} (CH {channel})"));
-            int primaryChannel = channels[0];
+            int primaryChannel = _dahuaArchivePrimaryChannel.HasValue && channels.Contains(_dahuaArchivePrimaryChannel.Value)
+                ? _dahuaArchivePrimaryChannel.Value
+                : channels[0];
             DahuaArchiveSelectedChannelsText.Text =
                 $"Kamera do wyszukiwania: {_currentDahuaDevice.GetChannelName(primaryChannel)} (CH {primaryChannel})\n" +
                 $"Kamery do odtwarzania: {summary}";
@@ -2782,6 +2800,7 @@ namespace VideoPlayer
             DahuaEndTimeBox.Text = record.EndTime.ToString("HH:mm:ss");
             _dahuaArchiveSelectedChannels.Clear();
             _dahuaArchiveSelectedChannels.Add(record.Channel);
+            _dahuaArchivePrimaryChannel = record.Channel;
             _dahuaUpdatingArchiveChannelChecks = true;
             foreach (CheckBox check in DahuaArchiveChannelChecksPanel.Children.OfType<CheckBox>())
                 check.IsChecked = check.Tag is int number && number == record.Channel;
