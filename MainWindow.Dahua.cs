@@ -2195,7 +2195,6 @@ namespace VideoPlayer
                 {
                     int offset = DahuaSessionService.ComputeArchiveSeekOffsetSeconds(releaseTime, _dahuaPlaybackRangeStart, _dahuaPlaybackRangeEnd);
                     SeekDahuaSynchronizedPlayback(offset);
-                    ViewModel.Dahua.PlaybackSyncStatusText = $"Przewinięto do {releaseTime:HH:mm:ss}.";
                 }
                 else if (FindDahuaRecordAt(releaseTime, GetSelectedDahuaArchiveChannel()) != null)
                     ViewModel.Dahua.PlaybackSyncStatusText = $"Wybrano {releaseTime:HH:mm:ss}. Naciśnij „Odtwórz od wskazanego”, aby rozpocząć.";
@@ -2360,24 +2359,100 @@ namespace VideoPlayer
             ViewModel.Dahua.PlaybackSyncStatusText = $"Tempo odtwarzania: {requestedSpeed.ToString("0.##", CultureInfo.InvariantCulture)}× ({succeeded} kanałów)";
         }
 
-        private void SeekDahuaSynchronizedPlayback(int offsetSeconds)
+        private bool SeekDahuaSynchronizedPlayback(int offsetSeconds)
         {
-            offsetSeconds = (int)Math.Clamp(offsetSeconds, 0, GetDahuaPlaybackDurationSeconds());
-            int expectedHandles = DahuaMultiPlaybackHandles.Count;
-            int succeeded = ViewModel.Dahua.SeekArchivePlayback(offsetSeconds);
-            if (succeeded != expectedHandles)
+            int duration = (int)Math.Ceiling(GetDahuaPlaybackDurationSeconds());
+            offsetSeconds = Math.Clamp(offsetSeconds, 0, Math.Max(0, duration - 1));
+
+            // SDK Dahua potwierdza SeekPlayBack także dla cofania, ale na części
+            // rejestratorów uchwyt nie przestawia dekodera wstecz. Stabilniejsza
+            // metoda: odtworzyć wszystkie kanały ponownie od żądanej daty.
+            var activeSlots = _dahuaMultiViewSlots
+                .Where(slot => slot.PlaybackHandle != IntPtr.Zero)
+                .ToList();
+            if (activeSlots.Count == 0)
             {
-                ViewModel.Dahua.PlaybackSyncStatusText =
-                    $"Rejestrator nie potwierdził przewinięcia wszystkich kanałów ({succeeded}/{expectedHandles}). Pozycja odtwarzania nie została zmieniona.";
-                return;
+                ViewModel.Dahua.PlaybackSyncStatusText = "Brak aktywnych kanałów archiwum.";
+                return false;
             }
+
+            bool wasPaused = _dahuaSynchronizedPlaybackPaused;
+            double playbackSpeed = _dahuaArchivePlaybackSpeed;
+            DateTime targetTime = _dahuaPlaybackRangeStart.AddSeconds(offsetSeconds);
+            int expectedHandles = activeSlots.Count;
+
+            _dahuaPlaybackUiTimer.Stop();
+            foreach (var slot in activeSlots)
+            {
+                ViewModel.Dahua.StopArchivePlayback(slot.PlaybackHandle);
+                slot.PlaybackHandle = IntPtr.Zero;
+            }
+
+            var startedSlots = new List<DahuaMultiViewSlot>();
+            foreach (var slot in activeSlots)
+            {
+                IntPtr handle = ViewModel.Dahua.StartArchivePlayback(
+                    slot.Channel, targetTime, _dahuaPlaybackRangeEnd, slot.PictureBox.Handle);
+                if (handle == IntPtr.Zero)
+                    break;
+
+                slot.PlaybackHandle = handle;
+                startedSlots.Add(slot);
+            }
+
+            if (startedSlots.Count != expectedHandles)
+            {
+                foreach (var slot in startedSlots)
+                {
+                    ViewModel.Dahua.StopArchivePlayback(slot.PlaybackHandle);
+                    slot.PlaybackHandle = IntPtr.Zero;
+                }
+
+                _dahuaSynchronizedPlaybackPaused = false;
+                ViewModel.Dahua.PlaybackSyncStatusText =
+                    $"Nie udało się wznowić wszystkich kanałów od {targetTime:HH:mm:ss} ({startedSlots.Count}/{expectedHandles}). Uruchom odtwarzanie ponownie.";
+                return false;
+            }
+
+            if (playbackSpeed != 1.0)
+            {
+                int speedChanged = ViewModel.Dahua.SetArchivePlaybackSpeed(playbackSpeed);
+                if (speedChanged != expectedHandles)
+                {
+                    playbackSpeed = 1.0;
+                    _dahuaArchivePlaybackSpeed = 1.0;
+                    _dahuaUpdatingArchiveSpeed = true;
+                    DahuaArchiveSpeedBox.SelectedIndex = 2;
+                    _dahuaUpdatingArchiveSpeed = false;
+                }
+            }
+
+            _dahuaSynchronizedPlaybackPaused = false;
+            if (wasPaused)
+            {
+                if (ViewModel.Dahua.SetArchivePlaybackPaused(true))
+                    _dahuaSynchronizedPlaybackPaused = true;
+                else
+                    ViewModel.Dahua.PlaybackSyncStatusText = "Przewinięto, ale nie udało się przywrócić pauzy.";
+            }
+
             _dahuaPlaybackElapsedBeforePause = offsetSeconds;
             _dahuaPlaybackSegmentStartedAt = DateTime.Now;
+            _dahuaArchivePlaybackSpeed = playbackSpeed;
+            if (!_dahuaSynchronizedPlaybackPaused)
+                _dahuaPlaybackUiTimer.Start();
+
             UpdateDahuaPlaybackSliderRange(keepPlayheadVisible: true);
-            DahuaPlaybackPositionSlider.Value = Math.Clamp(offsetSeconds, DahuaPlaybackPositionSlider.Minimum, DahuaPlaybackPositionSlider.Maximum);
-            ViewModel.Dahua.PlaybackPositionText = $"{_dahuaPlaybackRangeStart.AddSeconds(offsetSeconds):HH:mm:ss} / {_dahuaPlaybackRangeEnd:HH:mm:ss}";
+            DahuaPlaybackPositionSlider.Value = Math.Clamp(
+                offsetSeconds, DahuaPlaybackPositionSlider.Minimum, DahuaPlaybackPositionSlider.Maximum);
+            ViewModel.Dahua.PlaybackPositionText =
+                $"{targetTime:HH:mm:ss} / {_dahuaPlaybackRangeEnd:HH:mm:ss}";
             RefreshDahuaRecordingTimeline();
-            ViewModel.Dahua.PlaybackSyncStatusText = $"Przewinięto kanały: {succeeded}/{DahuaMultiPlaybackHandles.Count}";
+
+            if (ViewModel.Dahua.PlaybackSyncStatusText != "Przewinięto, ale nie udało się przywrócić pauzy.")
+                ViewModel.Dahua.PlaybackSyncStatusText =
+                    $"Odtwarzanie wznowiono od {targetTime:HH:mm:ss} ({startedSlots.Count} kanałów).";
+            return true;
         }
 
         private void DahuaPlaybackPositionSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
