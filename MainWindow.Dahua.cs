@@ -1179,7 +1179,7 @@ namespace VideoPlayer
             for (int i = 0; i < DahuaArchiveChannelBox.Items.Count; i++)
             {
                 if (DahuaArchiveChannelBox.Items[i] is ComboBoxItem item &&
-                    item.Tag is int channel && channel == primary.Value)
+                    item.Tag is int channel && channel == primary)
                 {
                     if (DahuaArchiveChannelBox.SelectedIndex != i)
                         DahuaArchiveChannelBox.SelectedIndex = i;
@@ -1221,7 +1221,7 @@ namespace VideoPlayer
             if (changed.IsChecked == true)
                 _dahuaArchivePrimaryChannel = (int)changed.Tag;
             else if (_dahuaArchivePrimaryChannel == (int)changed.Tag)
-                _dahuaArchivePrimaryChannel = _dahuaArchiveSelectedChannels.OrderBy(number => number).Cast<int?>().FirstOrDefault();
+                _dahuaArchivePrimaryChannel = _dahuaArchiveSelectedChannels.OrderBy(number => number).Select(number => (int?)number).FirstOrDefault();
 
             UpdateDahuaArchiveChannelCheckStates();
             SyncDahuaArchivePrimaryChannelFromChecks();
@@ -1869,7 +1869,10 @@ namespace VideoPlayer
                 int defaultChannel = GetSelectedDahuaArchiveChannel();
                 channels.Add(defaultChannel);
                 _dahuaArchiveSelectedChannels.Add(defaultChannel);
+                _dahuaArchivePrimaryChannel = defaultChannel;
             }
+            if (_dahuaArchivePrimaryChannel.HasValue && channels.Remove(_dahuaArchivePrimaryChannel.Value))
+                channels.Insert(0, _dahuaArchivePrimaryChannel.Value);
             RefreshDahuaArchiveSelectedChannelsSummary();
             int capacity = GetDahuaArchiveMultiViewCapacity();
             if (channels.Count > capacity)
