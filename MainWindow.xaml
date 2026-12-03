@@ -847,7 +847,6 @@
                                         Margin="24,0,8,0" IsEnabled="False" IsMoveToPointEnabled="True"
                                         PreviewMouseLeftButtonDown="DahuaPlaybackSlider_MouseLeftButtonDown"
                                         PreviewMouseLeftButtonUp="DahuaPlaybackSlider_MouseLeftButtonUp"
-                                        LostMouseCapture="DahuaPlaybackSlider_LostMouseCapture"
                                         ValueChanged="DahuaPlaybackPositionSlider_ValueChanged"
                                         TickFrequency="1" IsSnapToTickEnabled="False" />
                                 <TextBlock Text="ZIELONY PASEK = NAGRANIE  •  Kliknij = przewiń  •  Przeciągnij po zielonym pasku = zaznacz fragment, także przez granicę godziny  •  Kółko = przybliżenie  •  PPM = reset"
