@@ -2482,7 +2482,7 @@ namespace VideoPlayer
 
             if (ViewModel.Dahua.PlaybackSyncStatusText != "Przewinięto, ale nie udało się przywrócić pauzy.")
                 ViewModel.Dahua.PlaybackSyncStatusText =
-                    $"Odtwarzanie wznowiono od {targetTime:HH:mm:ss} ({startedSlots.Count} kanałów).";
+                    $"Odtwarzanie wznowiono od {targetTime:HH:mm:ss} ({expectedHandles} kanałów).";
             return true;
         }
 
