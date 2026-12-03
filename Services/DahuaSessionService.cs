@@ -858,6 +858,200 @@ namespace VideoPlayer
             }
         }
 
+        /// <summary>
+        /// Buduje ciągły zestaw części archiwum pokrywających wskazany przedział.
+        /// Rejestratory często zwracają osobne rekordy na granicy godzin.
+        /// Dopuszczamy maksymalnie dwusekundową różnicę wynikającą z dokładności znaczników czasu SDK.
+        /// </summary>
+        public static bool TryBuildArchiveSegments(
+            IEnumerable<DahuaRecordItem> records,
+            int channel,
+            DateTime start,
+            DateTime end,
+            out List<(DateTime Start, DateTime End)> segments,
+            out string error)
+        {
+            segments = new List<(DateTime Start, DateTime End)>();
+            error = string.Empty;
+
+            if (!ValidateArchiveRange(start, end, out error))
+                return false;
+
+            List<DahuaRecordItem> relevant = records
+                .Where(record => record.Channel == channel &&
+                                 record.EndTime > start &&
+                                 record.StartTime < end)
+                .OrderBy(record => record.StartTime)
+                .ThenBy(record => record.EndTime)
+                .ToList();
+
+            if (relevant.Count == 0)
+            {
+                error = "Brak wyników wyszukiwania dla wybranego kanału i przedziału czasu. Najpierw wyszukaj nagrania.";
+                return false;
+            }
+
+            DateTime cursor = start;
+            foreach (DahuaRecordItem record in relevant)
+            {
+                if (cursor >= end)
+                    break;
+
+                DateTime recordStart = record.StartTime < start ? start : record.StartTime;
+                DateTime recordEnd = record.EndTime > end ? end : record.EndTime;
+
+                if (recordEnd <= cursor)
+                    continue;
+
+                if (recordStart > cursor.AddSeconds(2))
+                {
+                    error = $"W archiwum występuje przerwa od {cursor:HH:mm:ss} do {recordStart:HH:mm:ss}. Zaznaczony zakres nie jest ciągły.";
+                    segments.Clear();
+                    return false;
+                }
+
+                DateTime segmentStart = cursor;
+                DateTime segmentEnd = recordEnd;
+                if (segmentEnd > segmentStart)
+                    segments.Add((segmentStart, segmentEnd));
+
+                cursor = segmentEnd;
+            }
+
+            if (cursor < end.AddSeconds(-2))
+            {
+                error = $"W archiwum brakuje nagrania od {cursor:HH:mm:ss} do {end:HH:mm:ss}.";
+                segments.Clear();
+                return false;
+            }
+
+            if (segments.Count == 0)
+            {
+                error = "Nie znaleziono materiału w wybranym przedziale czasu.";
+                return false;
+            }
+
+            // Ostatnia część kończy się dokładnie na żądanym czasie.
+            if (segments[^1].End < end)
+                segments[^1] = (segments[^1].Start, end);
+
+            return true;
+        }
+
+        /// <summary>
+        /// Pobiera kilka sąsiadujących rekordów archiwum, konwertuje je do MP4
+        /// i scala w jeden plik wynikowy. Dzięki temu granica godziny jest niewidoczna dla użytkownika.
+        /// </summary>
+        public async Task<string> DownloadArchiveSegmentsToMp4Async(
+            DahuaDeviceItem device,
+            int channel,
+            IReadOnlyList<(DateTime Start, DateTime End)> segments,
+            string outputFilePath,
+            string ffmpegPath,
+            IProgress<string>? statusProgress,
+            CancellationToken ct = default)
+        {
+            ArgumentNullException.ThrowIfNull(device);
+            if (segments == null || segments.Count == 0)
+                throw new ArgumentException("Brak części archiwum do pobrania.", nameof(segments));
+            if (!File.Exists(ffmpegPath))
+                throw new FileNotFoundException("Nie znaleziono ffmpeg.exe.", ffmpegPath);
+            if (segments.Count == 1)
+                return await DownloadArchiveAsync(device, channel, segments[0].Start, segments[0].End,
+                    outputFilePath, true, ffmpegPath, statusProgress, ct).ConfigureAwait(false);
+
+            string finalPath = Path.GetFullPath(outputFilePath);
+            string outputDirectory = Path.GetDirectoryName(finalPath)
+                ?? throw new InvalidOperationException("Nie można ustalić katalogu docelowego.");
+            Directory.CreateDirectory(outputDirectory);
+
+            string workDirectory = Path.Combine(Path.GetTempPath(), $"VideoPlayer_Dahua_Join_{Guid.NewGuid():N}");
+            Directory.CreateDirectory(workDirectory);
+            var partFiles = new List<string>();
+
+            try
+            {
+                for (int i = 0; i < segments.Count; i++)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    (DateTime partStart, DateTime partEnd) = segments[i];
+                    string partPath = Path.Combine(workDirectory, $"part_{i + 1:000}.mp4");
+                    statusProgress?.Report($"Pobieranie części {i + 1}/{segments.Count}: {partStart:HH:mm:ss}–{partEnd:HH:mm:ss}…");
+                    await DownloadArchiveAsync(device, channel, partStart, partEnd, partPath,
+                        true, ffmpegPath, statusProgress, ct).ConfigureAwait(false);
+                    partFiles.Add(partPath);
+                }
+
+                ct.ThrowIfCancellationRequested();
+                statusProgress?.Report($"Łączenie {partFiles.Count} części w jeden plik MP4…");
+                string listPath = Path.Combine(workDirectory, "concat.txt");
+                string listContent = string.Join(Environment.NewLine, partFiles.Select(path =>
+                    "file '" + Path.GetFullPath(path).Replace("\\", "/").Replace("'", "'\\''") + "'"));
+                await File.WriteAllTextAsync(listPath, listContent, new UTF8Encoding(false), ct).ConfigureAwait(false);
+
+                await RunFfmpegConcatAsync(ffmpegPath, listPath, finalPath, ct).ConfigureAwait(false);
+                if (!File.Exists(finalPath) || new FileInfo(finalPath).Length == 0)
+                    throw new InvalidOperationException("Nie udało się utworzyć połączonego pliku MP4.");
+
+                statusProgress?.Report($"Zapisano połączone nagranie: {finalPath}");
+                return finalPath;
+            }
+            catch
+            {
+                try { if (File.Exists(finalPath)) File.Delete(finalPath); } catch { }
+                throw;
+            }
+            finally
+            {
+                try { if (Directory.Exists(workDirectory)) Directory.Delete(workDirectory, true); } catch { }
+            }
+        }
+
+        private static async Task RunFfmpegConcatAsync(
+            string ffmpegPath, string listPath, string outputPath, CancellationToken ct)
+        {
+            var psi = new ProcessStartInfo
+            {
+                FileName = ffmpegPath,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardError = true
+            };
+            psi.ArgumentList.Add("-y");
+            psi.ArgumentList.Add("-hide_banner");
+            psi.ArgumentList.Add("-f");
+            psi.ArgumentList.Add("concat");
+            psi.ArgumentList.Add("-safe");
+            psi.ArgumentList.Add("0");
+            psi.ArgumentList.Add("-i");
+            psi.ArgumentList.Add(listPath);
+            psi.ArgumentList.Add("-map");
+            psi.ArgumentList.Add("0:v:0");
+            psi.ArgumentList.Add("-map");
+            psi.ArgumentList.Add("0:a?");
+            psi.ArgumentList.Add("-c:v");
+            psi.ArgumentList.Add("libx264");
+            psi.ArgumentList.Add("-preset");
+            psi.ArgumentList.Add("veryfast");
+            psi.ArgumentList.Add("-crf");
+            psi.ArgumentList.Add("20");
+            psi.ArgumentList.Add("-c:a");
+            psi.ArgumentList.Add("aac");
+            psi.ArgumentList.Add("-b:a");
+            psi.ArgumentList.Add("128k");
+            psi.ArgumentList.Add("-movflags");
+            psi.ArgumentList.Add("+faststart");
+            psi.ArgumentList.Add(outputPath);
+
+            using var process = Process.Start(psi) ?? throw new InvalidOperationException("Nie można uruchomić FFmpeg do łączenia nagrań.");
+            using var registration = ct.Register(() => { try { if (!process.HasExited) process.Kill(true); } catch { } });
+            Task<string> errorTask = process.StandardError.ReadToEndAsync();
+            await process.WaitForExitAsync(ct).ConfigureAwait(false);
+            string error = await errorTask.ConfigureAwait(false);
+            if (process.ExitCode != 0)
+                throw new InvalidOperationException("Łączenie części archiwum nie powiodło się: " + error);
+        }
+
         public async Task<string?> DownloadAndConvertToMp4Async(
             DahuaDeviceItem device,
             int channel,
