@@ -2918,13 +2918,12 @@ namespace VideoPlayer
                 return;
             }
 
-            bool coveredByRecording = ViewModel.Dahua.ArchiveRecords.Any(record =>
-                record.Channel == channel && start >= record.StartTime && end <= record.EndTime);
-            if (!coveredByRecording)
+            if (!DahuaSessionService.TryBuildArchiveSegments(
+                    ViewModel.Dahua.ArchiveRecords, channel, start, end,
+                    out List<(DateTime Start, DateTime End)> archiveSegments, out string coverageError))
             {
-                MessageBox.Show(this,
-                    "Wybrany przedział nie mieści się w całości w jednym ciągłym nagraniu. Zaznacz fragment bez przerw.",
-                    "Nieprawidłowe zaznaczenie", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(this, coverageError, "Nie można pobrać zaznaczenia",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
@@ -2934,7 +2933,12 @@ namespace VideoPlayer
             var dialog = new Microsoft.Win32.SaveFileDialog
             {
                 Title = "Zapisz zaznaczony fragment nagrania",
-                Filter = "Plik MP4 (*.mp4)|*.mp4|Oryginalne archiwum Dahua (*.dav)|*.dav",
+                // Kilka rekordów (np. po obu stronach pełnej godziny) łączymy do jednego MP4.
+                // DAV pozostaje dostępny tylko dla pojedynczej części, ponieważ nie jest bezpiecznie
+                // sklejać natywnych kontenerów DAV przez zwykłe łączenie plików.
+                Filter = archiveSegments.Count > 1
+                    ? "Połączony plik MP4 (*.mp4)|*.mp4"
+                    : "Plik MP4 (*.mp4)|*.mp4|Oryginalne archiwum Dahua (*.dav)|*.dav",
                 FilterIndex = 1,
                 DefaultExt = ".mp4",
                 AddExtension = true,
@@ -2967,9 +2971,19 @@ namespace VideoPlayer
                     ViewModel.Dahua.DownloadStatusText = status;
                     ViewModel.Dahua.PlaybackSyncStatusText = status;
                 });
-                string savedPath = await DahuaSession.DownloadArchiveAsync(
-                    _currentDahuaDevice, channel, start, end, targetPath, convertToMp4,
-                    ffmpegPath, progress, token);
+                string savedPath;
+                if (archiveSegments.Count > 1)
+                {
+                    savedPath = await DahuaSession.DownloadArchiveSegmentsToMp4Async(
+                        _currentDahuaDevice, channel, archiveSegments, targetPath,
+                        ffmpegPath, progress, token);
+                }
+                else
+                {
+                    savedPath = await DahuaSession.DownloadArchiveAsync(
+                        _currentDahuaDevice, channel, start, end, targetPath, convertToMp4,
+                        ffmpegPath, progress, token);
+                }
 
                 ViewModel.Dahua.DownloadStatusText =
                     $"Zapisano {Path.GetFileName(savedPath)} ({(end - start).ToString(@"hh\:mm\:ss")}).";
