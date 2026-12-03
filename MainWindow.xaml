@@ -877,7 +877,7 @@
                                             <ComboBoxItem Content="16×" Tag="16" />
                                             <ComboBoxItem Content="32×" Tag="32" />
                                         </ComboBox>
-                                        <Button Content="▶ Odtwórz zaznaczenie / od wskazanego" Click="DahuaPlayFromTimeline_Click" Padding="8,4" Margin="0,0,5,0" ToolTip="Odtwórz od klikniętego czasu lub zaznaczony fragment" />
+                                        <Button Content="▶ Odtwórz zaznaczony fragment" Click="DahuaPlayFromTimeline_Click" Padding="8,4" Margin="0,0,5,0" ToolTip="Odtwarza fragment zaznaczony na osi czasu albo rozpoczyna od klikniętego punktu" />
                                         <Button x:Name="DahuaDownloadTimelineSelectionButton" Content="Eksportuj zaznaczony fragment" Click="DahuaDownloadTimelineSelection_Click" Padding="8,4" Margin="0,0,5,0" />
                                         <Button x:Name="DahuaCancelDownloadButton" Content="Anuluj pobieranie" Click="DahuaCancelDownload_Click" Padding="8,4" IsEnabled="False" />
                                     </StackPanel>
@@ -1372,11 +1372,6 @@
                                                 </StackPanel>
                                             </Border>
 
-                                            <Button Content="▶ Odtwórz ustawiony zakres"
-                                                    Click="DahuaArchivePlay_Click"
-                                                    Style="{StaticResource DahuaGreenButton}" HorizontalAlignment="Stretch"
-                                                    Margin="0,0,0,8" />
-
                                             <WrapPanel Margin="0,0,0,4" VerticalAlignment="Center">
                                                 <Border Width="10" Height="10" Background="#14532D" BorderBrush="#4ADE80" BorderThickness="1" CornerRadius="2" Margin="0,0,4,0" />
                                                 <TextBlock Text="Na NVR" Foreground="#BBF7D0" FontSize="10" Margin="0,0,8,0" />
@@ -1387,12 +1382,12 @@
                                             </WrapPanel>
                                             <TextBlock x:Name="DahuaCalendarAvailabilityStatusText" Text="{Binding Dahua.CalendarAvailabilityStatusText}" Foreground="#94A3B8" FontSize="10" TextWrapping="Wrap" Margin="0,0,0,6" />
 
-                                            <Button x:Name="DahuaSearchArchiveButton" Content="3. Wyszukaj nagrania dla pierwszej zaznaczonej kamery"
+                                            <Button x:Name="DahuaSearchArchiveButton" Content="2. Wyszukaj nagrania dla pierwszej zaznaczonej kamery"
                                                     Click="DahuaSearchArchive_Click" IsEnabled="{Binding Dahua.IsArchiveInputsEnabled}"
                                                     Style="{StaticResource PrimaryButton}" HorizontalAlignment="Stretch"
                                                     Margin="0,0,0,8" />
 
-                                            <TextBlock Text="4. WYNIKI WYSZUKIWANIA — wybierz nagranie z listy" Style="{StaticResource DahuaFieldLabel}" Margin="0,2,0,6" />
+                                            <TextBlock Text="3. WYNIKI WYSZUKIWANIA — wybierz nagranie z listy" Style="{StaticResource DahuaFieldLabel}" Margin="0,2,0,6" />
                                             <DataGrid x:Name="DahuaArchiveRecordsGrid" Height="185" AutoGenerateColumns="False"
                                                       ItemsSource="{Binding Dahua.ArchiveRecords}"
                                                       IsReadOnly="True" SelectionMode="Single" SelectionUnit="FullRow"
@@ -1431,6 +1426,11 @@
 
                                             <TextBlock Text="Zaznacz wynik, aby odtworzyć lub pobrać dokładnie to nagranie. Bez zaznaczenia używany jest zakres i wybór kamer powyżej."
                                                        Foreground="#94A3B8" FontSize="10" TextWrapping="Wrap" Margin="0,0,0,7" />
+
+                                            <Button Content="▶ Odtwórz zakres na wybranych kamerach"
+                                                    Click="DahuaArchivePlay_Click"
+                                                    Style="{StaticResource DahuaGreenButton}" HorizontalAlignment="Stretch"
+                                                    Margin="0,0,0,8" />
 
                                             <ProgressBar x:Name="DahuaDownloadProgressBar" Height="8" Margin="0,0,0,6" IsIndeterminate="{Binding Dahua.IsDownloadBusy}" Visibility="{Binding Dahua.IsDownloadBusy, Converter={StaticResource BooleanToVisibilityConverter}}" Background="#13161F" Foreground="#22C55E" />
                                             <TextBlock x:Name="DahuaDownloadStatusText" Text="{Binding Dahua.DownloadStatusText}" FontSize="11" FontWeight="SemiBold" Foreground="#4ADE80" Margin="0,0,0,6" Visibility="{Binding Dahua.IsDownloadStatusVisible, Converter={StaticResource BooleanToVisibilityConverter}}" TextWrapping="Wrap" />
