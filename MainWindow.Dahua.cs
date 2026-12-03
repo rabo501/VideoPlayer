@@ -62,6 +62,7 @@ namespace VideoPlayer
         private bool _dahuaIsSeekingPlayback;
         private bool _dahuaUpdatingChannelChecks;
         private bool _dahuaConnectForCalendarAvailability;
+        private bool _dahuaConnectForArchiveSearch;
         private double _dahuaArchivePlaybackSpeed = 1.0;
         private bool _dahuaUpdatingArchiveSpeed;
         private double _dahuaRecordingTimelineZoom = 1.0;
@@ -960,10 +961,19 @@ namespace VideoPlayer
 
                 ViewModel.Dahua.IsStreamOverlayVisible = false;
 
-                if (!_dahuaConnectForCalendarAvailability)
+                if (!_dahuaConnectForCalendarAvailability && !_dahuaConnectForArchiveSearch)
+                {
                     await StartDahuaMultiLiveForSelectedChannelsAsync();
+                }
                 else
-                    ViewModel.Dahua.StatusText = $"Połączono z {ip}. Sprawdzanie dostępności nagrań w kalendarzu…";
+                {
+                    // Wyszukiwanie archiwum i sprawdzanie kalendarza nie powinny
+                    // samoczynnie przełączać podglądu na żywo (np. na K1).
+                    ViewModel.Dahua.IsStreamOverlayVisible = true;
+                    ViewModel.Dahua.StatusText = _dahuaConnectForArchiveSearch
+                        ? $"Połączono z {ip}. Wyszukiwanie archiwum — podgląd na żywo nie został uruchomiony."
+                        : $"Połączono z {ip}. Sprawdzanie dostępności nagrań w kalendarzu…";
+                }
 
                 return true;
             }
@@ -2784,8 +2794,17 @@ namespace VideoPlayer
 
             if (!DahuaSession.IsConnectedTo(_currentDahuaDevice))
             {
-                if (!await DahuaConnectAsync() || !DahuaSession.IsConnectedTo(_currentDahuaDevice))
-                    return;
+                // Samo wyszukiwanie archiwum nie może uruchamiać podglądu Live.
+                _dahuaConnectForArchiveSearch = true;
+                try
+                {
+                    if (!await DahuaConnectAsync() || !DahuaSession.IsConnectedTo(_currentDahuaDevice))
+                        return;
+                }
+                finally
+                {
+                    _dahuaConnectForArchiveSearch = false;
+                }
             }
 
             // Po połączeniu ponownie ustaw kanał pomocniczej listy, ale nie odczytuj z niej wyboru.
