@@ -2186,22 +2186,58 @@ namespace VideoPlayer
 
             if (!wasDrag)
             {
-                DahuaStartDatePicker.SelectedDate = releaseTime.Date;
-                DahuaStartTimeBox.Text = releaseTime.ToString("HH:mm:ss");
-                UpdateDahuaPlaybackSliderRange(keepPlayheadVisible: false);
+                DahuaRecordItem? clickedRecord = FindDahuaRecordAt(
+                    releaseTime, GetSelectedDahuaArchiveChannel());
                 _dahuaTimelineSelectionStart = null;
                 _dahuaTimelineSelectionEnd = null;
-                RefreshDahuaRecordingTimeline();
-                if (DahuaMultiPlaybackHandles.Count > 0 &&
-                    releaseTime >= _dahuaPlaybackRangeStart && releaseTime <= _dahuaPlaybackRangeEnd)
+
+                if (clickedRecord == null)
                 {
-                    int offset = DahuaSessionService.ComputeArchiveSeekOffsetSeconds(releaseTime, _dahuaPlaybackRangeStart, _dahuaPlaybackRangeEnd);
-                    SeekDahuaSynchronizedPlayback(offset);
+                    DahuaStartDatePicker.SelectedDate = releaseTime.Date;
+                    DahuaStartTimeBox.Text = releaseTime.ToString("HH:mm:ss");
+                    RefreshDahuaRecordingTimeline();
+                    ViewModel.Dahua.PlaybackSyncStatusText =
+                        $"O {releaseTime:HH:mm:ss} nie ma nagrania na wybranym kanale.";
+                    e.Handled = true;
+                    return;
                 }
-                else if (FindDahuaRecordAt(releaseTime, GetSelectedDahuaArchiveChannel()) != null)
-                    ViewModel.Dahua.PlaybackSyncStatusText = $"Wybrano {releaseTime:HH:mm:ss}. Naciśnij „Odtwórz od wskazanego”, aby rozpocząć.";
-                else
-                    ViewModel.Dahua.PlaybackSyncStatusText = $"O {releaseTime:HH:mm:ss} nie ma nagrania na wybranym kanale.";
+
+                // Kliknięcie w aktualnie odtwarzanym zakresie wykonuje seek.
+                if (DahuaMultiPlaybackHandles.Count > 0 &&
+                    releaseTime >= _dahuaPlaybackRangeStart && releaseTime < _dahuaPlaybackRangeEnd)
+                {
+                    int offset = DahuaSessionService.ComputeArchiveSeekOffsetSeconds(
+                        releaseTime, _dahuaPlaybackRangeStart, _dahuaPlaybackRangeEnd);
+                    SeekDahuaSynchronizedPlayback(offset);
+                    RefreshDahuaRecordingTimeline();
+                    e.Handled = true;
+                    return;
+                }
+
+                // Kliknięcie poza aktywnym zakresem od razu rozpoczyna nowe
+                // odtwarzanie od wskazanego punktu. Zachowujemy dotychczasowy
+                // koniec, jeżeli wyszukane nagrania pokrywają cały pozostały
+                // przedział; w przeciwnym razie kończymy na końcu klikniętego
+                // rekordu, aby nie uruchamiać pustego zakresu.
+                DateTime playbackEnd = clickedRecord.EndTime;
+                DateTime? selectedEnd = GetDahuaEndDateTime();
+                if (selectedEnd.HasValue && selectedEnd.Value > releaseTime &&
+                    DahuaSessionService.TryBuildArchiveSegments(
+                        ViewModel.Dahua.ArchiveRecords,
+                        GetSelectedDahuaArchiveChannel(),
+                        releaseTime, selectedEnd.Value, out _, out _))
+                {
+                    playbackEnd = selectedEnd.Value;
+                }
+
+                DahuaStartDatePicker.SelectedDate = releaseTime.Date;
+                DahuaStartTimeBox.Text = releaseTime.ToString("HH:mm:ss");
+                DahuaEndDatePicker.SelectedDate = playbackEnd.Date;
+                DahuaEndTimeBox.Text = playbackEnd.ToString("HH:mm:ss");
+                RefreshDahuaRecordingTimeline();
+                ViewModel.Dahua.PlaybackSyncStatusText =
+                    $"Uruchamianie archiwum od {releaseTime:HH:mm:ss}…";
+                DahuaStartSynchronizedPlayback_Click(sender, e);
                 e.Handled = true;
                 return;
             }
