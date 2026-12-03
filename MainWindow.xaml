@@ -1367,10 +1367,12 @@
                                                         <TextBox x:Name="DahuaEndTimeBox" Grid.Column="1" Text="12:15:00"
                                                                  FontWeight="Bold" IsEnabled="{Binding Dahua.IsArchiveInputsEnabled}" />
                                                     </Grid>
+                                                    <TextBlock Text="Zakres może obejmować kilka godzin. Po wyszukaniu nagrań możesz przeciągnąć po zielonej osi czasu — także przez granicę godziny. Eksport utworzy jeden plik MP4."
+                                                               Foreground="#94A3B8" FontSize="10" TextWrapping="Wrap" Margin="0,7,0,0" />
                                                 </StackPanel>
                                             </Border>
 
-                                            <Button Content="▶ Odtwórz w podglądzie Dahua"
+                                            <Button Content="▶ Odtwórz ustawiony zakres"
                                                     Click="DahuaArchivePlay_Click"
                                                     Style="{StaticResource DahuaGreenButton}" HorizontalAlignment="Stretch"
                                                     Margin="0,0,0,8" />
