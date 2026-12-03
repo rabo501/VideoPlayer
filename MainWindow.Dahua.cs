@@ -2279,6 +2279,22 @@ namespace VideoPlayer
             double newVisibleHours = 24.0 / _dahuaRecordingTimelineZoom;
             _dahuaRecordingTimelineStartHour = Math.Clamp(anchorHour - pointerRatio * newVisibleHours, 0, 24.0 - newVisibleHours);
 
+            // Powiększona oś i suwak nadal wskazują ten sam czas absolutny.
+            // Nie pozwalamy, aby playhead zniknął poza powiększonym oknem.
+            if (DahuaMultiPlaybackHandles.Count > 0)
+            {
+                DateTime playhead = _dahuaPlaybackRangeStart.AddSeconds(GetDahuaPlaybackElapsedSeconds());
+                DateTime selectedDay = (DahuaStartDatePicker.SelectedDate ?? playhead.Date).Date;
+                if (playhead.Date == selectedDay)
+                {
+                    double playheadHour = playhead.TimeOfDay.TotalHours;
+                    double viewStart = Math.Clamp(_dahuaRecordingTimelineStartHour, 0, 24.0 - newVisibleHours);
+                    if (playheadHour < viewStart || playheadHour > viewStart + newVisibleHours)
+                        _dahuaRecordingTimelineStartHour = Math.Clamp(
+                            playheadHour - newVisibleHours * 0.15, 0, 24.0 - newVisibleHours);
+                }
+            }
+
             RefreshDahuaRecordingTimeline();
             UpdateDahuaPlaybackSliderRange(keepPlayheadVisible: false);
             e.Handled = true;
@@ -2347,10 +2363,12 @@ namespace VideoPlayer
         private void SeekDahuaSynchronizedPlayback(int offsetSeconds)
         {
             offsetSeconds = (int)Math.Clamp(offsetSeconds, 0, GetDahuaPlaybackDurationSeconds());
+            int expectedHandles = DahuaMultiPlaybackHandles.Count;
             int succeeded = ViewModel.Dahua.SeekArchivePlayback(offsetSeconds);
-            if (succeeded != DahuaMultiPlaybackHandles.Count)
+            if (succeeded != expectedHandles)
             {
-                ViewModel.Dahua.PlaybackSyncStatusText = $"Przewijanie nie powiodło się ({succeeded}/{DahuaMultiPlaybackHandles.Count}).";
+                ViewModel.Dahua.PlaybackSyncStatusText =
+                    $"Rejestrator nie potwierdził przewinięcia wszystkich kanałów ({succeeded}/{expectedHandles}). Pozycja odtwarzania nie została zmieniona.";
                 return;
             }
             _dahuaPlaybackElapsedBeforePause = offsetSeconds;
@@ -2389,12 +2407,20 @@ namespace VideoPlayer
             if (DahuaMultiPlaybackHandles.Count > 0) _dahuaIsSeekingPlayback = true;
         }
 
-        private void DahuaPlaybackSlider_LostMouseCapture(object sender, MouseEventArgs e)
+        private void DahuaPlaybackSlider_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
         {
-            if (_dahuaIsSeekingPlayback && DahuaMultiPlaybackHandles.Count > 0) CommitDahuaPlaybackSliderSeek();
-        }
+            if (!_dahuaIsSeekingPlayback) return;
 
-        private void DahuaPlaybackSlider_MouseLeftButtonUp(object sender, MouseButtonEventArgs e) => CommitDahuaPlaybackSliderSeek();
+            // PreviewMouseLeftButtonUp występuje przed obsłużeniem puszczenia
+            // myszy przez Thumb. Odczyt Value bez odroczenia zwracał poprzednią
+            // pozycję i powodował pozorne/nieskuteczne przewijanie.
+            Dispatcher.BeginInvoke(DispatcherPriority.Background,
+                new Action(() =>
+                {
+                    if (_dahuaIsSeekingPlayback)
+                        CommitDahuaPlaybackSliderSeek();
+                }));
+        }
 
         private void CommitDahuaPlaybackSliderSeek()
         {
