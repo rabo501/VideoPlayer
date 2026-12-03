@@ -56,6 +56,7 @@ namespace VideoPlayer
         private readonly DispatcherTimer _dahuaPlaybackUiTimer = new() { Interval = TimeSpan.FromSeconds(1) };
         private DateTime _dahuaPlaybackRangeStart;
         private DateTime _dahuaPlaybackRangeEnd;
+        private DateTime _dahuaPlaybackSegmentEnd;
         private DateTime _dahuaPlaybackSegmentStartedAt;
         private double _dahuaPlaybackElapsedBeforePause;
         private bool _dahuaSynchronizedPlaybackPaused;
@@ -1914,7 +1915,8 @@ namespace VideoPlayer
                 var failedChannels = new List<int>();
                 foreach (var slot in _dahuaMultiViewSlots)
                 {
-                    slot.PlaybackHandle = ViewModel.Dahua.StartArchivePlayback(slot.Channel, start.Value, end.Value, slot.PictureBox.Handle);
+                    _dahuaPlaybackSegmentEnd = GetDahuaPlaybackSegmentEnd(start.Value);
+                    slot.PlaybackHandle = ViewModel.Dahua.StartArchivePlayback(slot.Channel, start.Value, _dahuaPlaybackSegmentEnd, slot.PictureBox.Handle);
                     if (slot.PlaybackHandle != IntPtr.Zero)
                     {
                         started++;
@@ -2359,6 +2361,61 @@ namespace VideoPlayer
             ViewModel.Dahua.PlaybackSyncStatusText = $"Tempo odtwarzania: {requestedSpeed.ToString("0.##", CultureInfo.InvariantCulture)}× ({succeeded} kanałów)";
         }
 
+        private DateTime GetDahuaPlaybackSegmentEnd(DateTime segmentStart)
+        {
+            DateTime nextHour = new DateTime(
+                segmentStart.Year, segmentStart.Month, segmentStart.Day,
+                segmentStart.Hour, 0, 0).AddHours(1);
+            return nextHour < _dahuaPlaybackRangeEnd ? nextHour : _dahuaPlaybackRangeEnd;
+        }
+
+        private bool RestartDahuaPlaybackSegment(
+            IReadOnlyList<DahuaMultiViewSlot> slots,
+            DateTime segmentStart)
+        {
+            if (slots.Count == 0)
+            {
+                ViewModel.Dahua.PlaybackSyncStatusText = "Brak aktywnych kanałów do uruchomienia kolejnego odcinka.";
+                return false;
+            }
+
+            foreach (DahuaMultiViewSlot slot in slots)
+            {
+                if (slot.PlaybackHandle != IntPtr.Zero)
+                    ViewModel.Dahua.StopArchivePlayback(slot.PlaybackHandle);
+                slot.PlaybackHandle = IntPtr.Zero;
+            }
+
+            DateTime segmentEnd = GetDahuaPlaybackSegmentEnd(segmentStart);
+            var started = new List<DahuaMultiViewSlot>();
+            foreach (DahuaMultiViewSlot slot in slots)
+            {
+                IntPtr handle = ViewModel.Dahua.StartArchivePlayback(
+                    slot.Channel, segmentStart, segmentEnd, slot.PictureBox.Handle);
+                if (handle == IntPtr.Zero)
+                    break;
+
+                slot.PlaybackHandle = handle;
+                started.Add(slot);
+            }
+
+            if (started.Count != slots.Count)
+            {
+                foreach (DahuaMultiViewSlot slot in started)
+                {
+                    ViewModel.Dahua.StopArchivePlayback(slot.PlaybackHandle);
+                    slot.PlaybackHandle = IntPtr.Zero;
+                }
+
+                ViewModel.Dahua.PlaybackSyncStatusText =
+                    $"Nie udało się uruchomić odcinka {segmentStart:HH:mm:ss}–{segmentEnd:HH:mm:ss} ({started.Count}/{slots.Count} kanałów).";
+                return false;
+            }
+
+            _dahuaPlaybackSegmentEnd = segmentEnd;
+            return true;
+        }
+
         private bool SeekDahuaSynchronizedPlayback(int offsetSeconds)
         {
             int duration = (int)Math.Ceiling(GetDahuaPlaybackDurationSeconds());
@@ -2382,35 +2439,9 @@ namespace VideoPlayer
             int expectedHandles = activeSlots.Count;
 
             _dahuaPlaybackUiTimer.Stop();
-            foreach (var slot in activeSlots)
+            if (!RestartDahuaPlaybackSegment(activeSlots, targetTime))
             {
-                ViewModel.Dahua.StopArchivePlayback(slot.PlaybackHandle);
-                slot.PlaybackHandle = IntPtr.Zero;
-            }
-
-            var startedSlots = new List<DahuaMultiViewSlot>();
-            foreach (var slot in activeSlots)
-            {
-                IntPtr handle = ViewModel.Dahua.StartArchivePlayback(
-                    slot.Channel, targetTime, _dahuaPlaybackRangeEnd, slot.PictureBox.Handle);
-                if (handle == IntPtr.Zero)
-                    break;
-
-                slot.PlaybackHandle = handle;
-                startedSlots.Add(slot);
-            }
-
-            if (startedSlots.Count != expectedHandles)
-            {
-                foreach (var slot in startedSlots)
-                {
-                    ViewModel.Dahua.StopArchivePlayback(slot.PlaybackHandle);
-                    slot.PlaybackHandle = IntPtr.Zero;
-                }
-
                 _dahuaSynchronizedPlaybackPaused = false;
-                ViewModel.Dahua.PlaybackSyncStatusText =
-                    $"Nie udało się wznowić wszystkich kanałów od {targetTime:HH:mm:ss} ({startedSlots.Count}/{expectedHandles}). Uruchom odtwarzanie ponownie.";
                 return false;
             }
 
@@ -2529,11 +2560,51 @@ namespace VideoPlayer
             DahuaPlaybackPositionSlider.Value = Math.Clamp(elapsed, DahuaPlaybackPositionSlider.Minimum, DahuaPlaybackPositionSlider.Maximum);
             ViewModel.Dahua.PlaybackPositionText = $"{playheadTime:HH:mm:ss} / {_dahuaPlaybackRangeEnd:HH:mm:ss}";
             RefreshDahuaRecordingTimeline();
-            if (elapsed >= GetDahuaPlaybackDurationSeconds())
+
+            // Dahua uruchamiamy w odcinkach kończących się na najbliższej
+            // pełnej godzinie. Po dojściu do granicy przełączamy wszystkie kanały.
+            if (elapsed >= (_dahuaPlaybackSegmentEnd - _dahuaPlaybackRangeStart).TotalSeconds)
             {
-                _dahuaPlaybackUiTimer.Stop();
-                ViewModel.Dahua.PlaybackSyncStatusText = "Koniec zakresu archiwum";
+                if (_dahuaPlaybackSegmentEnd >= _dahuaPlaybackRangeEnd)
+                {
+                    _dahuaPlaybackUiTimer.Stop();
+                    ViewModel.Dahua.PlaybackSyncStatusText = "Koniec zakresu archiwum";
+                    return;
+                }
+
+                DateTime nextSegmentStart = _dahuaPlaybackSegmentEnd;
+                var activeSlots = _dahuaMultiViewSlots
+                    .Where(slot => slot.PlaybackHandle != IntPtr.Zero)
+                    .ToList();
+                _dahuaPlaybackElapsedBeforePause = (nextSegmentStart - _dahuaPlaybackRangeStart).TotalSeconds;
+                _dahuaPlaybackSegmentStartedAt = DateTime.Now;
+
+                if (!RestartDahuaPlaybackSegment(activeSlots, nextSegmentStart))
+                {
+                    _dahuaPlaybackUiTimer.Stop();
+                    _dahuaSynchronizedPlaybackPaused = false;
+                    ViewModel.Dahua.PlaybackSyncStatusText =
+                        $"Nie udało się przejść do archiwum od {nextSegmentStart:HH:mm:ss}. Uruchom odtwarzanie ponownie.";
+                    return;
+                }
+
+                if (_dahuaArchivePlaybackSpeed != 1.0)
+                {
+                    int changed = ViewModel.Dahua.SetArchivePlaybackSpeed(_dahuaArchivePlaybackSpeed);
+                    if (changed != activeSlots.Count)
+                    {
+                        _dahuaArchivePlaybackSpeed = 1.0;
+                        _dahuaUpdatingArchiveSpeed = true;
+                        DahuaArchiveSpeedBox.SelectedIndex = 2;
+                        _dahuaUpdatingArchiveSpeed = false;
+                    }
+                }
+
+                ViewModel.Dahua.PlaybackSyncStatusText =
+                    $"Odtwarzanie kolejnego odcinka od {nextSegmentStart:HH:mm:ss}.";
             }
+
+            UpdateDahuaPlaybackSliderRange(keepPlayheadVisible: false);
         }
 
         private void DahuaToggleSynchronizedPlayback_Click(object sender, RoutedEventArgs e)
