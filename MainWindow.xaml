@@ -1313,7 +1313,7 @@
                                                     <TextBlock Text="Zaznaczone kamery będą używane do odtwarzania. Pierwsza zaznaczona kamera jest używana do wyszukiwania pojedynczego nagrania i pobierania."
                                                                Foreground="#94A3B8" FontSize="10" TextWrapping="Wrap" Margin="0,0,0,7" />
                                                     <TextBlock Text="Układ podglądu (maksymalna liczba kamer):" Foreground="#E2E8F0" FontSize="11" />
-                                                    <ComboBox x:Name="DahuaArchiveGridModeBox" SelectedIndex="1" Margin="0,3,0,7"
+                                                    <ComboBox x:Name="DahuaArchiveGridModeBox" SelectedIndex="0" Margin="0,3,0,7"
                                                               SelectionChanged="DahuaArchiveGridModeBox_SelectionChanged">
                                                         <ComboBoxItem Content="1 kamera" />
                                                         <ComboBoxItem Content="4 kamery" />
