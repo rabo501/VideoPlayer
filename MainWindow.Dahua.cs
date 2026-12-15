@@ -50,6 +50,8 @@ namespace VideoPlayer
         private int _dahuaLiveStartRequestId;
         private IReadOnlyList<IntPtr> DahuaMultiPlaybackHandles => ViewModel.Dahua.GetArchivePlaybackHandles();
         private readonly HashSet<int> _dahuaArchiveSelectedChannels = new();
+        // Kanał wyszukiwania jest niezależny od zestawu kamer do odtwarzania synchronicznego.
+        private int? _dahuaArchiveSearchChannel;
         // Kanał główny to ostatnio wskazana kamera; pozostałe zaznaczenia służą do multi-view.
         private int? _dahuaArchivePrimaryChannel;
         private bool _dahuaUpdatingArchiveChannelChecks;
@@ -296,8 +298,14 @@ namespace VideoPlayer
 
         private void ApplySelectedDahuaDevice(DahuaDeviceItem dev)
         {
-            if (_currentDahuaDevice != null && !string.Equals(_currentDahuaDevice.Id, dev.Id, StringComparison.Ordinal))
+            bool deviceChanged = _currentDahuaDevice != null &&
+                !string.Equals(_currentDahuaDevice.Id, dev.Id, StringComparison.Ordinal);
+            if (deviceChanged)
+            {
                 _dahuaArchiveSelectedChannels.Clear();
+                _dahuaArchiveSearchChannel = null;
+                _dahuaArchivePrimaryChannel = null;
+            }
 
             if (DahuaSession.LoginId != IntPtr.Zero && !DahuaSession.IsConnectedTo(dev))
                 DahuaDisconnect();
@@ -312,11 +320,9 @@ namespace VideoPlayer
 
             _dahuaArchiveAvailableDays.Clear();
             _dahuaRecorderAvailableDays.Clear();
-            foreach (DateTime day in DahuaSession.GetCachedAvailabilityForChannel(dev.Id, GetSelectedDahuaArchiveChannel()))
-                _dahuaRecorderAvailableDays.Add(day);
-
-            RefreshOpenDahuaArchiveCalendars();
             ViewModel.Dahua.ArchiveRecords.Clear();
+            DahuaArchiveResultCountText.Text = "Wybierz zakres i wyszukaj nagrania";
+            DahuaArchivePlaySelectedButton.IsEnabled = false;
             _currentDahuaDevice.EnsureDefaultChannels(16);
             _currentDahuaDevice.EnsureDefaultPresets();
 
@@ -328,6 +334,9 @@ namespace VideoPlayer
             RefreshDahuaPresetsList();
             BuildDahuaArchiveChannelChecks();
             RefreshDahuaArchiveSelectedChannelsSummary();
+            foreach (DateTime day in DahuaSession.GetCachedAvailabilityForChannel(dev.Id, GetDahuaArchiveSearchChannel()))
+                _dahuaRecorderAvailableDays.Add(day);
+            RefreshOpenDahuaArchiveCalendars();
 
             DahuaChannelNameEditBox.Text = dev.GetChannelName(_dahuaCurrentChannel);
             DahuaStreamTypeBox.SelectedIndex = dev.StreamType == DahuaNetSdk.EM_RealPlayType.Realplay ? 0 : 1;
@@ -541,6 +550,7 @@ namespace VideoPlayer
             if (_currentDahuaDevice == null) return;
 
             DahuaChannelComboBox.SelectionChanged -= DahuaChannelComboBox_SelectionChanged;
+            DahuaArchiveChannelBox.SelectionChanged -= DahuaArchiveChannelBox_SelectionChanged;
             DahuaChannelComboBox.Items.Clear();
             DahuaArchiveChannelBox.Items.Clear();
 
@@ -555,16 +565,25 @@ namespace VideoPlayer
                 DahuaArchiveChannelBox.Items.Add(new ComboBoxItem { Content = text, Tag = chInfo.Number });
             }
 
+            int archiveSearchChannel = _dahuaArchiveSearchChannel.HasValue &&
+                visibleChannels.Any(channel => channel.Number == _dahuaArchiveSearchChannel.Value)
+                ? _dahuaArchiveSearchChannel.Value
+                : _dahuaCurrentChannel;
+
             for (int i = 0; i < DahuaChannelComboBox.Items.Count; i++)
             {
                 if ((DahuaChannelComboBox.Items[i] as ComboBoxItem)?.Tag is int num && num == _dahuaCurrentChannel)
                 {
                     DahuaChannelComboBox.SelectedIndex = i;
-                    DahuaArchiveChannelBox.SelectedIndex = i;
-                    break;
                 }
+                if ((DahuaArchiveChannelBox.Items[i] as ComboBoxItem)?.Tag is int archiveChannel && archiveChannel == archiveSearchChannel)
+                    DahuaArchiveChannelBox.SelectedIndex = i;
             }
+            _dahuaArchiveSearchChannel = DahuaArchiveChannelBox.SelectedItem is ComboBoxItem selectedArchive && selectedArchive.Tag is int selectedNumber
+                ? selectedNumber
+                : visibleChannels.FirstOrDefault()?.Number;
             DahuaChannelComboBox.SelectionChanged += DahuaChannelComboBox_SelectionChanged;
+            DahuaArchiveChannelBox.SelectionChanged += DahuaArchiveChannelBox_SelectionChanged;
 
             BuildDahuaChannelButtons();
         }
@@ -628,7 +647,6 @@ namespace VideoPlayer
                 if ((DahuaChannelComboBox.Items[i] as ComboBoxItem)?.Tag is int num && num == channelNumber)
                 {
                     DahuaChannelComboBox.SelectedIndex = i;
-                    DahuaArchiveChannelBox.SelectedIndex = i;
                     break;
                 }
             }
@@ -1185,21 +1203,9 @@ namespace VideoPlayer
             if (selectedChannels.Count == 0) return;
 
             // Nie wybieraj automatycznie najniższego numeru kanału.
-            // Kanałem wyszukiwania jest ostatnio wskazana kamera, o ile nadal jest zaznaczona.
+            // Kanałem głównym multiview jest ostatnio wskazana kamera, jeśli nadal jest zaznaczona.
             if (!_dahuaArchivePrimaryChannel.HasValue || !selectedChannels.Contains(_dahuaArchivePrimaryChannel.Value))
                 _dahuaArchivePrimaryChannel = selectedChannels.OrderBy(number => number).First();
-            int primary = _dahuaArchivePrimaryChannel.Value;
-
-            for (int i = 0; i < DahuaArchiveChannelBox.Items.Count; i++)
-            {
-                if (DahuaArchiveChannelBox.Items[i] is ComboBoxItem item &&
-                    item.Tag is int channel && channel == primary)
-                {
-                    if (DahuaArchiveChannelBox.SelectedIndex != i)
-                        DahuaArchiveChannelBox.SelectedIndex = i;
-                    break;
-                }
-            }
         }
 
         private void UpdateDahuaArchiveChannelCheckStates()
@@ -1837,7 +1843,7 @@ namespace VideoPlayer
             {
                 int defaultChannel = GetSelectedDahuaArchiveChannel();
                 DahuaArchiveSelectedChannelsText.Text =
-                    $"Domyślnie: CH {defaultChannel} — kanał wybrany w panelu Archiwum NVR.";
+                    $"Do odtwarzania synchronicznego: K{defaultChannel}.";
                 return;
             }
 
@@ -1847,8 +1853,8 @@ namespace VideoPlayer
                 ? _dahuaArchivePrimaryChannel.Value
                 : channels[0];
             DahuaArchiveSelectedChannelsText.Text =
-                $"Kamera do wyszukiwania: {_currentDahuaDevice.GetChannelName(primaryChannel)} (CH {primaryChannel})\n" +
-                $"Kamery do odtwarzania: {summary}";
+                $"Kamery do odtwarzania ({channels.Count}): {summary}\n" +
+                $"Kamera główna: {_currentDahuaDevice.GetChannelName(primaryChannel)} (K{primaryChannel})";
         }
 
         private async void DahuaStartSynchronizedPlayback_Click(object sender, RoutedEventArgs e)
@@ -2190,7 +2196,7 @@ namespace VideoPlayer
             if (!wasDrag)
             {
                 DahuaRecordItem? clickedRecord = FindDahuaRecordAt(
-                    releaseTime, GetSelectedDahuaArchiveChannel());
+                    releaseTime, GetDahuaArchiveSearchChannel());
                 _dahuaTimelineSelectionStart = null;
                 _dahuaTimelineSelectionEnd = null;
 
@@ -2227,7 +2233,7 @@ namespace VideoPlayer
                 if (selectedEnd.HasValue && selectedEnd.Value > releaseTime &&
                     DahuaSessionService.TryBuildArchiveSegments(
                         ViewModel.Dahua.ArchiveRecords,
-                        GetSelectedDahuaArchiveChannel(),
+                        GetDahuaArchiveSearchChannel(),
                         releaseTime, selectedEnd.Value, out _, out _))
                 {
                     playbackEnd = selectedEnd.Value;
@@ -2251,7 +2257,7 @@ namespace VideoPlayer
             string selectionError = string.Empty;
             bool validSelection = finish > start &&
                 DahuaSessionService.TryBuildArchiveSegments(
-                    ViewModel.Dahua.ArchiveRecords, GetSelectedDahuaArchiveChannel(),
+                    ViewModel.Dahua.ArchiveRecords, GetDahuaArchiveSearchChannel(),
                     start, finish, out _, out selectionError);
             if (!validSelection)
             {
@@ -2289,7 +2295,7 @@ namespace VideoPlayer
                 ? (_dahuaTimelineSelectionStart.Value <= _dahuaTimelineSelectionEnd.Value ? _dahuaTimelineSelectionEnd : _dahuaTimelineSelectionStart)
                 : null;
             if (start == null) return;
-            DahuaRecordItem? record = FindDahuaRecordAt(start.Value, GetSelectedDahuaArchiveChannel());
+            DahuaRecordItem? record = FindDahuaRecordAt(start.Value, GetDahuaArchiveSearchChannel());
             if (record == null)
             {
                 MessageBox.Show(this, "Wskaż kliknięciem zielony fragment nagrania albo zaznacz go przeciągnięciem.", "Brak nagrania", MessageBoxButton.OK, MessageBoxImage.Information);
@@ -2353,7 +2359,7 @@ namespace VideoPlayer
         {
             if (_currentDahuaDevice == null || DahuaRecordingTimelineCanvas.ActualWidth <= 0) return;
             DateTime pressedTime = GetDahuaTimelineTime(e.GetPosition(DahuaRecordingTimelineCanvas));
-            int channel = GetSelectedDahuaArchiveChannel();
+            int channel = GetDahuaArchiveSearchChannel();
             if (FindDahuaRecordAt(pressedTime, channel) == null)
             {
                 ViewModel.Dahua.PlaybackSyncStatusText = ViewModel.Dahua.ArchiveRecords.Count == 0
@@ -2777,18 +2783,36 @@ namespace VideoPlayer
 
         private void DahuaArchiveChannelBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
+            if (!IsLoaded ||
+                DahuaArchiveChannelBox.SelectedItem is not ComboBoxItem item || item.Tag is not int channel)
+                return;
+
+            _dahuaArchiveSearchChannel = channel;
             ClearDahuaTimelineSelection();
+            ViewModel.Dahua.ArchiveRecords.Clear();
+            DahuaArchiveRecordsGrid.SelectedItem = null;
+            DahuaArchiveResultCountText.Text = "Zmień kryteria i wyszukaj ponownie";
             _dahuaArchiveAvailableDays.Clear();
             _dahuaRecorderAvailableDays.Clear();
             if (_currentDahuaDevice != null)
             {
-                foreach (DateTime day in DahuaSession.GetCachedAvailabilityForChannel(_currentDahuaDevice.Id, GetSelectedDahuaArchiveChannel()))
+                foreach (DateTime day in DahuaSession.GetCachedAvailabilityForChannel(_currentDahuaDevice.Id, channel))
                     _dahuaRecorderAvailableDays.Add(day);
             }
             RefreshOpenDahuaArchiveCalendars();
-            RefreshDahuaArchiveSelectedChannelsSummary();
+            ViewModel.Dahua.CalendarAvailabilityStatusText = $"Dostępność kalendarza dla K{channel}.";
             foreach (DatePicker picker in new[] { DahuaStartDatePicker, DahuaEndDatePicker })
                 LoadDahuaRecorderAvailabilityForVisibleMonth(picker);
+        }
+
+        private void DahuaArchiveRecordsGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            bool hasSelection = DahuaArchiveRecordsGrid.SelectedItem is DahuaRecordItem;
+            DahuaArchivePlaySelectedButton.IsEnabled = hasSelection &&
+                !ViewModel.Dahua.IsArchiveSearching && !ViewModel.Dahua.IsDownloadBusy;
+            DahuaLoadToPlayerButton.Content = hasSelection
+                ? "Pobierz zaznaczone i otwórz"
+                : "Pobierz zakres i otwórz";
         }
 
         private void DahuaArchiveDatePicker_CalendarOpened(object sender, RoutedEventArgs e)
@@ -2836,7 +2860,7 @@ namespace VideoPlayer
         private async Task LoadDahuaRecorderAvailabilityForMonthAsync(DateTime displayedDate)
         {
             if (_currentDahuaDevice == null || DahuaArchiveChannelBox.SelectedItem == null) return;
-            int channel = GetSelectedDahuaArchiveChannel();
+            int channel = GetDahuaArchiveSearchChannel();
             DateTime monthStart = new(displayedDate.Year, displayedDate.Month, 1);
             string deviceId = _currentDahuaDevice.Id;
 
@@ -2863,7 +2887,7 @@ namespace VideoPlayer
                 }
 
                 HashSet<DateTime> days = await DahuaSession.QueryMonthAvailabilityAsync(deviceId, channel, monthStart);
-                if (_currentDahuaDevice?.Id != deviceId || GetSelectedDahuaArchiveChannel() != channel) return;
+                if (_currentDahuaDevice?.Id != deviceId || GetDahuaArchiveSearchChannel() != channel) return;
 
                 _dahuaRecorderAvailableDays.UnionWith(days);
                 RefreshOpenDahuaArchiveCalendars();
@@ -2873,7 +2897,7 @@ namespace VideoPlayer
             }
             catch (Exception ex)
             {
-                if (_currentDahuaDevice?.Id == deviceId && GetSelectedDahuaArchiveChannel() == channel)
+                if (_currentDahuaDevice?.Id == deviceId && GetDahuaArchiveSearchChannel() == channel)
                     ViewModel.Dahua.CalendarAvailabilityStatusText = $"Nie udało się pobrać dostępności: {ex.Message}";
             }
             finally
@@ -2957,8 +2981,7 @@ namespace VideoPlayer
 
         private int GetSelectedDahuaArchiveChannel()
         {
-            // Źródłem prawdy jest lista checkboxów, a nie ukryty ComboBox.
-            // ComboBox jest jedynie synchronizowany dla starszych fragmentów interfejsu.
+            // Źródłem prawdy dla odtwarzania synchronicznego jest lista checkboxów.
             var selected = DahuaArchiveChannelChecksPanel?.Children.OfType<CheckBox>()
                 .Where(check => check.IsChecked == true && check.Tag is int)
                 .Select(check => (int)check.Tag)
@@ -2973,10 +2996,13 @@ namespace VideoPlayer
             if (_dahuaArchivePrimaryChannel.HasValue)
                 return _dahuaArchivePrimaryChannel.Value;
 
-            return DahuaArchiveChannelBox.SelectedItem is ComboBoxItem item && item.Tag is int ch
-                ? ch
-                : _dahuaCurrentChannel;
+            return _dahuaCurrentChannel;
         }
+
+        private int GetDahuaArchiveSearchChannel() =>
+            DahuaArchiveChannelBox.SelectedItem is ComboBoxItem item && item.Tag is int channel
+                ? channel
+                : _dahuaArchiveSearchChannel ?? _dahuaCurrentChannel;
 
         private async void DahuaSearchArchive_Click(object sender, RoutedEventArgs e)
         {
@@ -2990,8 +3016,7 @@ namespace VideoPlayer
             }
             // Zapamiętaj kamerę przed ewentualnym ponownym łączeniem.
             // Inicjalizacja SDK/odświeżenie listy kanałów nie może zmienić celu wyszukiwania.
-            int channel = GetSelectedDahuaArchiveChannel();
-            _dahuaArchivePrimaryChannel = channel;
+            int channel = GetDahuaArchiveSearchChannel();
 
             if (!DahuaSession.IsConnectedTo(_currentDahuaDevice))
             {
@@ -3014,6 +3039,9 @@ namespace VideoPlayer
             ClearDahuaTimelineSelection();
             ViewModel.Dahua.DownloadStatusText = $"Wyszukiwanie nagrań: {_currentDahuaDevice.Name}, kanał {channel}…";
             ViewModel.Dahua.ArchiveRecords.Clear();
+            DahuaArchiveRecordsGrid.SelectedItem = null;
+            DahuaArchiveResultCountText.Text = "Wyszukiwanie…";
+            DahuaArchivePlaySelectedButton.IsEnabled = false;
             RefreshDahuaRecordingTimeline();
             _dahuaArchiveAvailableDays.Clear();
             RefreshOpenDahuaArchiveCalendars();
@@ -3021,6 +3049,7 @@ namespace VideoPlayer
             try
             {
                 List<DahuaRecordItem> records = await ViewModel.Dahua.SearchArchiveRecordsAsync(channel, start!.Value, end!.Value);
+                DahuaArchiveResultCountText.Text = FormatDahuaArchiveResultCount(records.Count);
                 RefreshDahuaRecordingTimeline();
                 foreach (DahuaRecordItem record in records)
                 {
@@ -3034,12 +3063,22 @@ namespace VideoPlayer
             }
             catch (Exception ex)
             {
+                DahuaArchiveResultCountText.Text = "Wyszukiwanie nie powiodło się";
                 ViewModel.Dahua.DownloadStatusText = "Błąd wyszukiwania archiwum.";
                 MessageBox.Show(this, $"Nie udało się wyszukać nagrań: {ex.Message}", "Archiwum Dahua", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
         private DahuaRecordItem? GetSelectedDahuaRecord() => DahuaArchiveRecordsGrid.SelectedItem as DahuaRecordItem;
+
+        private static string FormatDahuaArchiveResultCount(int count)
+        {
+            if (count == 1) return "1 nagranie";
+            int lastTwo = count % 100;
+            int last = count % 10;
+            string noun = lastTwo is >= 12 and <= 14 ? "nagrań" : last is >= 2 and <= 4 ? "nagrania" : "nagrań";
+            return $"{count} {noun}";
+        }
 
         private void ApplyDahuaRecordRange(DahuaRecordItem record)
         {
@@ -3055,14 +3094,6 @@ namespace VideoPlayer
                 check.IsChecked = check.Tag is int number && number == record.Channel;
             _dahuaUpdatingArchiveChannelChecks = false;
             UpdateDahuaArchiveChannelCheckStates();
-            for (int i = 0; i < DahuaArchiveChannelBox.Items.Count; i++)
-            {
-                if (DahuaArchiveChannelBox.Items[i] is ComboBoxItem item && item.Tag is int ch && ch == record.Channel)
-                {
-                    DahuaArchiveChannelBox.SelectedIndex = i;
-                    break;
-                }
-            }
         }
 
         private void DahuaArchivePlay_Click(object sender, RoutedEventArgs e)
@@ -3079,8 +3110,7 @@ namespace VideoPlayer
             DahuaStartSynchronizedPlayback_Click(sender, e);
         }
 
-        // Zachowane jako zgodnościowe handlery — główny interfejs używa teraz
-        // jednego przycisku odtwarzania obsługującego zakres lub wybrany wynik.
+        // Odtwarza dokładnie zaznaczony wynik archiwum.
         private void DahuaPlaySelectedRecord_Click(object sender, RoutedEventArgs e)
         {
             var record = GetSelectedDahuaRecord();
@@ -3115,7 +3145,7 @@ namespace VideoPlayer
                 return;
             }
 
-            int channel = selectedRecord?.Channel ?? GetSelectedDahuaArchiveChannel();
+            int channel = selectedRecord?.Channel ?? GetDahuaArchiveSearchChannel();
             if (!DahuaSession.IsConnectedTo(_currentDahuaDevice))
             {
                 if (!await DahuaConnectAsync() || !DahuaSession.IsConnectedTo(_currentDahuaDevice))
@@ -3183,7 +3213,7 @@ namespace VideoPlayer
                 ? _dahuaTimelineSelectionStart.Value : _dahuaTimelineSelectionEnd.Value;
             DateTime end = _dahuaTimelineSelectionStart.Value <= _dahuaTimelineSelectionEnd.Value
                 ? _dahuaTimelineSelectionEnd.Value : _dahuaTimelineSelectionStart.Value;
-            int channel = GetSelectedDahuaArchiveChannel();
+            int channel = GetDahuaArchiveSearchChannel();
 
             if (!DahuaSessionService.ValidateArchiveRange(start, end, out string rangeError))
             {

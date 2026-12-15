@@ -15,19 +15,104 @@ namespace VideoPlayer
             Dahua
         }
 
-        private double _toolsWidth = 350;
+        private enum ToolsCategory
+        {
+            Recording,
+            Cases,
+            Cameras
+        }
+
+        private double _toolsWidth = 420;
         private WorkspaceMode _workspaceMode = WorkspaceMode.Player;
         private bool _switchingWorkspace;
+        private bool _updatingToolsCategory;
 
         private void ConstrainToolsWidth()
         {
             if (ToolsColumn == null || ActualWidth <= 0) return;
-            ToolsColumn.MaxWidth = Math.Max(300, (ActualWidth - 40) * 0.55);
+            ToolsColumn.MaxWidth = Math.Max(300, Math.Min(640, (ActualWidth - 40) * 0.55));
         }
 
         private void ToggleTools_Click(object sender, RoutedEventArgs e)
         {
             SetToolsVisible(ToolsPanel.Visibility != Visibility.Visible);
+        }
+
+        private static ToolsCategory GetToolsCategory(int tabIndex) => tabIndex switch
+        {
+            3 => ToolsCategory.Cameras,
+            5 => ToolsCategory.Cases,
+            _ => ToolsCategory.Recording
+        };
+
+        private void ApplyToolsCategoryForTab(int tabIndex, bool selectTab)
+        {
+            ToolsCategory category = GetToolsCategory(tabIndex);
+            _updatingToolsCategory = true;
+            try
+            {
+                ClipToolsTab.Visibility = category == ToolsCategory.Recording ? Visibility.Visible : Visibility.Collapsed;
+                EventToolsTab.Visibility = category == ToolsCategory.Recording ? Visibility.Visible : Visibility.Collapsed;
+                ExportToolsTab.Visibility = category == ToolsCategory.Recording ? Visibility.Visible : Visibility.Collapsed;
+                FilesToolsTab.Visibility = category == ToolsCategory.Recording ? Visibility.Visible : Visibility.Collapsed;
+                ReportsTab.Visibility = category == ToolsCategory.Cases ? Visibility.Visible : Visibility.Collapsed;
+                DahuaTab.Visibility = category == ToolsCategory.Cameras ? Visibility.Visible : Visibility.Collapsed;
+
+                SetToolsCategoryButton(RecordingToolsButton, category == ToolsCategory.Recording, "#3478F6");
+                SetToolsCategoryButton(CaseToolsButton, category == ToolsCategory.Cases, "#7C5CE7");
+                SetToolsCategoryButton(CameraToolsButton, category == ToolsCategory.Cameras, "#16A34A");
+
+                if (selectTab && ToolsTabs.SelectedIndex != tabIndex)
+                    ToolsTabs.SelectedIndex = tabIndex;
+            }
+            finally
+            {
+                _updatingToolsCategory = false;
+            }
+        }
+
+        private static void SetToolsCategoryButton(Button button, bool selected, string accent)
+        {
+            button.Background = selected ? new SolidColorBrush((Color)ColorConverter.ConvertFromString(accent)) : new SolidColorBrush(Color.FromRgb(0x29, 0x2D, 0x36));
+            button.BorderBrush = selected ? new SolidColorBrush((Color)ColorConverter.ConvertFromString(accent)) : new SolidColorBrush(Color.FromRgb(0x3A, 0x40, 0x4C));
+            button.Foreground = new SolidColorBrush(Colors.White);
+            button.FontWeight = selected ? FontWeights.SemiBold : FontWeights.Normal;
+        }
+
+        private void SelectToolsCategory(ToolsCategory category)
+        {
+            int currentTab = ToolsTabs.SelectedIndex;
+            int targetTab = category switch
+            {
+                ToolsCategory.Cases => 5,
+                ToolsCategory.Cameras => 3,
+                _ => GetToolsCategory(currentTab) == ToolsCategory.Recording ? currentTab : 0
+            };
+
+            SetToolsVisible(true);
+            ApplyToolsCategoryForTab(targetTab, selectTab: true);
+
+            if (category == ToolsCategory.Cameras)
+                SetWorkspaceMode(WorkspaceMode.Dahua);
+            else if (_workspaceMode != WorkspaceMode.Player)
+                SetWorkspaceMode(WorkspaceMode.Player);
+
+            SaveWindowSettings();
+        }
+
+        private void RecordingTools_Click(object sender, RoutedEventArgs e) => SelectToolsCategory(ToolsCategory.Recording);
+        private void CaseTools_Click(object sender, RoutedEventArgs e) => SelectToolsCategory(ToolsCategory.Cases);
+        private void CameraTools_Click(object sender, RoutedEventArgs e) => SelectToolsCategory(ToolsCategory.Cameras);
+
+        private void SelectToolsTab(int tabIndex)
+        {
+            SetToolsVisible(true);
+            ApplyToolsCategoryForTab(tabIndex, selectTab: true);
+            if (tabIndex == 3)
+                SetWorkspaceMode(WorkspaceMode.Dahua);
+            else if (_workspaceMode != WorkspaceMode.Player)
+                SetWorkspaceMode(WorkspaceMode.Player);
+            SaveWindowSettings();
         }
 
         private void SetToolsVisible(bool visible)
@@ -43,7 +128,7 @@ namespace VideoPlayer
             }
             else
             {
-                if (ToolsColumn.ActualWidth >= 320) _toolsWidth = ToolsColumn.ActualWidth;
+                if (ToolsColumn.ActualWidth >= 300) _toolsWidth = ToolsColumn.ActualWidth;
                 ToolsColumn.MinWidth = 0;
                 ToolsColumn.Width = new GridLength(0);
                 ToolsSplitterColumn.Width = new GridLength(0);
@@ -101,7 +186,7 @@ namespace VideoPlayer
                 if (preferredTabIndex.HasValue && ToolsTabs != null)
                 {
                     SetToolsVisible(true);
-                    ToolsTabs.SelectedIndex = preferredTabIndex.Value;
+                    ApplyToolsCategoryForTab(preferredTabIndex.Value, selectTab: true);
                 }
 
                 if (mode == WorkspaceMode.Player)
@@ -123,25 +208,23 @@ namespace VideoPlayer
                 ViewModel.PlateOcr.CancelRecognition();
                 return;
             }
-            int? targetTab = ToolsTabs.SelectedIndex == 3 ? 0 : null;
+            int? targetTab = GetToolsCategory(ToolsTabs.SelectedIndex) == ToolsCategory.Recording ? null : 0;
             SetWorkspaceMode(WorkspaceMode.Player, targetTab);
         }
 
         private void ToolsTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (_switchingWorkspace || !IsLoaded || !ReferenceEquals(e.Source, ToolsTabs)) return;
+            if (_switchingWorkspace || _updatingToolsCategory || !IsLoaded || !ReferenceEquals(e.Source, ToolsTabs)) return;
+            ApplyToolsCategoryForTab(ToolsTabs.SelectedIndex, selectTab: false);
             SaveWindowSettings();
 
             if (ToolsTabs.SelectedIndex == 3)
             {
                 SetWorkspaceMode(WorkspaceMode.Dahua);
             }
-            else if (ToolsTabs.SelectedIndex is 0 or 1 or 2)
+            else if (_workspaceMode != WorkspaceMode.Player)
             {
-                if (_workspaceMode == WorkspaceMode.Dahua)
-                {
-                    SetWorkspaceMode(WorkspaceMode.Player);
-                }
+                SetWorkspaceMode(WorkspaceMode.Player);
             }
         }
 

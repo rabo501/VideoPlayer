@@ -86,6 +86,7 @@ namespace VideoPlayer
     public sealed class DahuaRecordItem
     {
         public int Channel { get; set; }
+        public string ChannelText => $"K{Channel}";
         public string FileName { get; set; } = string.Empty;
         public DateTime StartTime { get; set; }
         public DateTime EndTime { get; set; }

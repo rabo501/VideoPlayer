@@ -279,14 +279,12 @@ namespace VideoPlayer
 
         private void SelectReportsTab_Click(object sender, RoutedEventArgs e)
         {
-            SetToolsVisible(true);
-            ToolsTabs.SelectedIndex = 5;
+            SelectToolsTab(5);
         }
 
         private void BasicHelp_Click(object sender, RoutedEventArgs e)
         {
-            SetToolsVisible(true);
-            ToolsTabs.SelectedIndex = 4;
+            SelectToolsTab(4);
             HelpExpander.IsExpanded = true;
             AboutExpander.IsExpanded = false;
             HelpExpander.BringIntoView();
@@ -294,8 +292,7 @@ namespace VideoPlayer
 
         private void About_Click(object sender, RoutedEventArgs e)
         {
-            SetToolsVisible(true);
-            ToolsTabs.SelectedIndex = 4;
+            SelectToolsTab(4);
             AboutExpander.IsExpanded = true;
             HelpExpander.IsExpanded = false;
             AboutExpander.BringIntoView();

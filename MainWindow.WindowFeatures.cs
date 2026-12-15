@@ -52,7 +52,7 @@ namespace VideoPlayer
                 if (_windowSettings.IsMaximized) WindowState = WindowState.Maximized;
 
                 // Ogranicz szeroki, wcześniej zapamiętany panel, aby odzyskać miejsce na podgląd.
-                _toolsWidth = Math.Clamp(_windowSettings.ToolsWidth, 300, 360);
+                _toolsWidth = Math.Clamp(_windowSettings.ToolsWidth, 300, 640);
                 if (_windowSettings.ToolsVisible && ToolsColumn != null)
                     ToolsColumn.Width = new GridLength(_toolsWidth);
                 if (ToolsTabs != null)
@@ -60,7 +60,8 @@ namespace VideoPlayer
                     int savedTab = Math.Clamp(_windowSettings.SelectedTabIndex, 0, Math.Max(0, ToolsTabs.Items.Count - 1));
                     // Widok Dahua nie jest przywracany automatycznie: po starcie
                     // zawsze pokazujemy Odtwarzacz i jego właściwy panel narzędzi.
-                    ToolsTabs.SelectedIndex = savedTab == 3 ? 0 : savedTab;
+                    int restoredTab = savedTab == 3 ? 0 : savedTab;
+                    ApplyToolsCategoryForTab(restoredTab, selectTab: true);
                 }
                 if (SpeedBox != null && SpeedBox.Items.Count > 0)
                     SpeedBox.SelectedIndex = Math.Clamp(_windowSettings.SpeedIndex, 0, SpeedBox.Items.Count - 1);
@@ -96,7 +97,7 @@ namespace VideoPlayer
                     _windowSettings.Top = Top;
                 }
                 _windowSettings.IsMaximized = WindowState == WindowState.Maximized;
-                if (ToolsColumn != null && ToolsColumn.ActualWidth >= 320)
+                if (ToolsColumn != null && ToolsColumn.ActualWidth >= 300)
                     _windowSettings.ToolsWidth = ToolsColumn.ActualWidth;
                 _windowSettings.ToolsVisible = ToolsPanel?.Visibility == Visibility.Visible;
                 if (ToolsTabs != null) _windowSettings.SelectedTabIndex = ToolsTabs.SelectedIndex;
