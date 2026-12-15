@@ -1,4 +1,5 @@
 # VideoPlayer 1.7.0
+> **Archiwum:** instrukcja dla wersji 1.7.0. Aktualna dokumentacja: [indeks 1.9-GUI](INDEKS-DOKUMENTACJI-1.9-GUI.md).
 ## Dokumentacja użytkownika i uruchomienia
 
 Stan dokumentacji: 20.11.2026. Wydanie: 1.7.0. Dokument opisuje aktualny zakres aplikacji, lokalny OCR, wykrywanie ruchu, integrację Dahua, eksport, raporty oraz przechowywanie danych.

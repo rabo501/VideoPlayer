@@ -1975,6 +1975,7 @@ namespace VideoPlayer
             double visibleHours = 24.0 / _dahuaRecordingTimelineZoom;
             double viewStartHour = Math.Clamp(_dahuaRecordingTimelineStartHour, 0, 24.0 - visibleHours);
             double viewEndHour = viewStartHour + visibleHours;
+            DahuaTimelineZoomText.Text = visibleHours >= 24 ? "24 h" : $"{visibleHours:0.##} h";
             double xForHour(double hour) => left + usableWidth * (hour - viewStartHour) / visibleHours;
 
             int tickMinutes = visibleHours <= 0.5 ? 1 : visibleHours <= 1.0 ? 2 : visibleHours <= 2.5 ? 5 : visibleHours <= 4.0 ? 10 : visibleHours <= 8.0 ? 15 : visibleHours <= 12.0 ? 30 : 120;
@@ -1985,7 +1986,7 @@ namespace VideoPlayer
                 bool majorTick = minuteOfDay % 60 == 0;
                 DahuaRecordingTimelineCanvas.Children.Add(new System.Windows.Shapes.Line
                 {
-                    X1 = xPos, X2 = xPos, Y1 = majorTick ? 0 : 13, Y2 = 22,
+                    X1 = xPos, X2 = xPos, Y1 = majorTick ? 17 : 25, Y2 = 38,
                     Stroke = new SolidColorBrush(majorTick ? Color.FromRgb(100, 116, 139) : Color.FromRgb(55, 65, 81)),
                     StrokeThickness = majorTick ? 1.0 : 0.7,
                     IsHitTestVisible = false
@@ -2018,7 +2019,7 @@ namespace VideoPlayer
                 double x2 = xForHour(Math.Min(recordEndHour, viewEndHour));
                 var block = new System.Windows.Shapes.Rectangle
                 {
-                    Width = Math.Max(2, x2 - x1), Height = 10, RadiusX = 2, RadiusY = 2,
+                    Width = Math.Max(2, x2 - x1), Height = 11, RadiusX = 2, RadiusY = 2,
                     Fill = new SolidColorBrush(Color.FromRgb(34, 197, 94)),
                     Stroke = new SolidColorBrush(Color.FromRgb(74, 222, 128)),
                     StrokeThickness = 0.5,
@@ -2026,7 +2027,7 @@ namespace VideoPlayer
                     IsHitTestVisible = false
                 };
                 Canvas.SetLeft(block, x1);
-                Canvas.SetTop(block, 25);
+                Canvas.SetTop(block, 41);
                 DahuaRecordingTimelineCanvas.Children.Add(block);
             }
 
@@ -2034,13 +2035,13 @@ namespace VideoPlayer
             {
                 var hint = new TextBlock
                 {
-                    Text = $"Widok {viewStartHour:00}:00–{viewEndHour:00}:00 | Kółko: zoom | Prawy przycisk: reset",
+                    Text = $"Widok {viewStartHour:00}:00–{viewEndHour:00}:00",
                     Foreground = new SolidColorBrush(Color.FromRgb(148, 163, 184)),
                     FontSize = 9,
                     IsHitTestVisible = false
                 };
                 Canvas.SetLeft(hint, left);
-                Canvas.SetTop(hint, 27);
+                Canvas.SetTop(hint, 42);
                 DahuaRecordingTimelineCanvas.Children.Add(hint);
             }
 
@@ -2120,7 +2121,7 @@ namespace VideoPlayer
                 IsHitTestVisible = false
             };
             Canvas.SetLeft(selection, Math.Min(x1, x2));
-            Canvas.SetTop(selection, 24);
+            Canvas.SetTop(selection, 40);
             DahuaRecordingTimelineCanvas.Children.Add(selection);
 
             var label = new TextBlock
@@ -2133,7 +2134,7 @@ namespace VideoPlayer
                 IsHitTestVisible = false
             };
             Canvas.SetLeft(label, Math.Clamp(Math.Min(x1, x2), 0, Math.Max(0, DahuaRecordingTimelineCanvas.ActualWidth - 120)));
-            Canvas.SetTop(label, 25);
+            Canvas.SetTop(label, 41);
             DahuaRecordingTimelineCanvas.Children.Add(label);
         }
 
@@ -2171,8 +2172,14 @@ namespace VideoPlayer
 
         private void DahuaRecordingTimelineCanvas_MouseMove(object sender, MouseEventArgs e)
         {
-            if (!_dahuaTimelineIsSelecting) return;
             Point current = e.GetPosition(DahuaRecordingTimelineCanvas);
+            DateTime hoveredTime = GetDahuaTimelineTime(current);
+            int channel = GetDahuaArchiveSearchChannel();
+            DahuaRecordItem? hoveredRecord = FindDahuaRecordAt(hoveredTime, channel);
+            DahuaTimelineHoverText.Text = hoveredRecord is null
+                ? $"{hoveredTime:dd.MM HH:mm:ss} · K{channel} · brak nagrania"
+                : $"{hoveredTime:dd.MM HH:mm:ss} · K{channel} · {hoveredRecord.StartTime:HH:mm:ss}–{hoveredRecord.EndTime:HH:mm:ss}";
+            if (!_dahuaTimelineIsSelecting) return;
             if (!_dahuaTimelineDragStarted)
             {
                 double dx = current.X - _dahuaTimelinePointerDown.X;
@@ -2182,6 +2189,32 @@ namespace VideoPlayer
             }
             _dahuaTimelineSelectionEnd = GetDahuaTimelineTime(current);
             RefreshDahuaRecordingTimeline();
+        }
+
+        private void DahuaRecordingTimelineCanvas_MouseLeave(object sender, MouseEventArgs e)
+        {
+            DahuaTimelineHoverText.Text = "Najedź na oś, aby odczytać czas";
+        }
+
+        private void DahuaTimelineZoom_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is not Button button) return;
+            if (string.Equals(button.Tag?.ToString(), "reset", StringComparison.Ordinal))
+            {
+                _dahuaRecordingTimelineZoom = 1.0;
+                _dahuaRecordingTimelineStartHour = 0.0;
+            }
+            else
+            {
+                double oldVisibleHours = 24.0 / _dahuaRecordingTimelineZoom;
+                double centerHour = Math.Clamp(_dahuaRecordingTimelineStartHour, 0, 24.0 - oldVisibleHours) + oldVisibleHours / 2.0;
+                double factor = string.Equals(button.Tag?.ToString(), "in", StringComparison.Ordinal) ? 1.5 : 1.0 / 1.5;
+                _dahuaRecordingTimelineZoom = Math.Clamp(_dahuaRecordingTimelineZoom * factor, 1.0, 12.0);
+                double newVisibleHours = 24.0 / _dahuaRecordingTimelineZoom;
+                _dahuaRecordingTimelineStartHour = Math.Clamp(centerHour - newVisibleHours / 2.0, 0, 24.0 - newVisibleHours);
+            }
+            RefreshDahuaRecordingTimeline();
+            UpdateDahuaPlaybackSliderRange(keepPlayheadVisible: false);
         }
 
         private void DahuaRecordingTimelineCanvas_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)

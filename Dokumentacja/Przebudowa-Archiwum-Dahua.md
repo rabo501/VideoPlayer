@@ -1,12 +1,12 @@
 # Dokumentacja techniczna integracji Dahua / BCS-NVR
 
-**Stan dokumentu:** aktualizacja dla VideoPlayer 1.8.0  
-**Wersja kodu:** `1.8.0` (warstwa logiki sesji wydzielona do `Services/DahuaSessionService.cs` oraz `ViewModels/DahuaViewModel.cs`)  
+**Stan dokumentu:** aktualizacja dla kodu 1.9-GUI, 15.12.2026
+**Metadane projektu:** `1.9.0` (warstwa logiki sesji wydzielona do `Services/DahuaSessionService.cs` oraz `ViewModels/DahuaViewModel.cs`)
 **Środowisko:** Windows, WPF, .NET 8, proces x64, Visual Studio 2022/2026
 
 Dokument opisuje aktualny model integracji z rejestratorami Dahua/BCS: konfigurację urządzeń, połączenie NetSDK, podgląd, wyszukiwanie i odtwarzanie archiwum, pobieranie nagrań, obsługę wielu kanałów oraz PTZ. Jest to dokument techniczny dla utrzymania i rozwoju kodu, a nie instrukcja użytkownika krok po kroku.
 
-> **Ważne:** nie pobierać ani nie scalać historycznej gałęzi `dahua-archive-rebuild`. Aktualnym punktem odniesienia jest bieżący kod wersji 1.8.0 (`DahuaSessionService`, `DahuaViewModel`, `MainWindow.xaml`, `MainWindow.Dahua.cs`). Nazwy kontrolek i szczegóły interfejsu należy weryfikować w aktualnych plikach XAML i kodzie tej wersji.
+> **Ważne:** nie pobierać ani nie scalać historycznej gałęzi `dahua-archive-rebuild`. Aktualnym punktem odniesienia dla bieżącej linii rozwojowej jest kod `1.9-GUI` i metadane projektu 1.9.0 (`DahuaSessionService`, `DahuaViewModel`, `MainWindow.xaml`, `MainWindow.Dahua.cs`). Nazwy kontrolek i szczegóły interfejsu należy weryfikować w tych plikach.
 
 ## 1. Model konfiguracji urządzenia
 
@@ -64,17 +64,21 @@ Funkcja wymaga kamery PTZ i kanału, na którym NetSDK przyjmuje polecenia PTZ. 
 
 ## 4. Wyszukiwanie i odtwarzanie archiwum
 
-W zakładce **Archiwum NVR** operator wybiera:
-- zakres daty i czasu;
-- układ odtwarzania 1/4/9/16;
-- kanały do odtwarzania;
-- pojedynczy kanał i zakres do wyszukiwania/pobierania plików, gdy korzysta z funkcji operujących na jednym rekordzie.
+W zakładce **Archiwum NVR** wybór kamery wyszukiwania jest odrębny od listy kanałów do zsynchronizowanego odtwarzania. Operator wybiera kanał oraz zakres daty i godziny dla zapytania. W osobno rozwijanej sekcji ustawia kanały i układ 1/4/9/16 do wspólnego odtwarzania. Wybór kanału Live nie zmienia kryterium wyszukiwania archiwum.
 
-Wybór kanałów i układu archiwum znajduje się w tej samej zakładce i nie zależy od wyboru układu Live. Lista kanałów i podsumowanie zaznaczenia powinny odzwierciedlać aktualny wybór operatora.
+Tabela wyników pokazuje kanał, początek, czas trwania i rozmiar. Zaznaczony rekord może być odtwarzany lub pobrany osobno; bez zaznaczenia przycisk pobierania używa zakresu formularza. Wyszukiwanie może obejmować kolejne godziny, a o poprawności ciągłości decydują rzeczywiste segmenty zwrócone przez rejestrator.
 
 ### Wyszukiwanie plików
 
 Wyszukiwanie archiwum wykorzystuje `CLIENT_QueryRecordFile`. Wyniki są prezentowane w tabeli. Należy kontrolować liczbę zwróconych rekordów względem pojemności bufora natywnego i nie odczytywać elementów poza jego zakresem.
+
+Podczas wyszukiwania i pobierania interfejs pokazuje wskaźnik aktywności oraz status operacji. Po zmianie kanału wyszukiwania wyniki i zaznaczenie osi są czyszczone, aby nie pomylić nagrań z poprzedniej kamery.
+
+### Oś czasu nagrań
+
+Oś pod głównym podglądem odzwierciedla wyniki aktualnego wyszukiwania pojedynczego kanału. Zielone pasy są rekordami nagrań; linia pozycji odtwarzania pokazuje playhead. Kliknięcie segmentu rozpoczyna odtwarzanie od punktu lub przewija aktywne odtwarzanie, a przeciąganie zaznacza zakres. Weryfikacja zakresu odbywa się przez `TryBuildArchiveSegments`, więc granice kolejnych plików mogą być objęte jednym zaznaczeniem, jeżeli pokrycie czasu jest ciągłe; przerwa w nagraniu jest odrzucana.
+
+Powiększenie można zmieniać przyciskami lub kółkiem myszy; przyciski Reset i prawy przycisk przywracają całą dobę. Etykieta hover pokazuje czas, kanał i zakres rekordu. Szczegóły obsługi opisuje [instrukcja osi czasu](Pobieranie-fragmentu-z-osi-czasu.md).
 
 ### Odtwarzanie zsynchronizowane
 
@@ -152,7 +156,8 @@ Poniższa lista jest checklistą do wykonania na docelowym urządzeniu. Sam opis
 | Zmiana IP/portu/danych logowania | Poprzednia sesja rozłączona; kolejne połączenie używa nowych danych |
 | Zmiana urządzenia podczas pracy | Brak użycia uchwytów poprzedniego urządzenia |
 | Podgląd Live 1/4/9/16 | Wybrane kanały wyświetlają obraz |
-| Wyszukiwanie archiwum | Tabela pokazuje rekordy z wybranego kanału i zakresu |
+| Wyszukiwanie archiwum | Tabela pokazuje wyniki z jawnie wybranego kanału niezależnie od Live/multiview |
+| Oś czasu | Kliknięcie/seek, zakres ciągły, odmowa przerwy, zoom, reset i hover czasu |
 | Archiwum na wielu kanałach | Kanały startują dla wspólnego zakresu czasu |
 | Częściowy błąd startu | Status wymienia uruchomione i niedostępne kanały |
 | Zmiana układu archiwum | Nie zmienia układu podglądu Live |
@@ -165,7 +170,7 @@ Poniższa lista jest checklistą do wykonania na docelowym urządzeniu. Sam opis
 
 ## 11. Procedura pracy z kodem i testowania
 
-1. Pobierz aktualną wersję kodu repozytorium `rabo501/VideoPlayer` (linia `1.8`).
+1. Pobierz kod gałęzi `1.9-GUI` repozytorium `rabo501/VideoPlayer`.
 2. Otwórz rozwiązanie `VideoPlayer.slnx` w Visual Studio (lub uruchom `dotnet test VideoPlayer.slnx -c Release`).
 3. Ustaw platformę x64 i sprawdź konfigurację kopiowania bibliotek z katalogu `lib`.
 4. Zbuduj rozwiązanie w konfiguracji Debug, a przed publikacją również Release.
@@ -175,4 +180,4 @@ Poniższa lista jest checklistą do wykonania na docelowym urządzeniu. Sam opis
 8. Sprawdź presety PTZ oraz nazwy kanałów z polskimi znakami, jeśli urządzenie obsługuje te funkcje.
 9. Wykonaj checklistę z sekcji 10 i zapisz wyniki testów dla konkretnego modelu, firmware i kompilacji.
 
-**Nie używać historycznych instrukcji scalania gałęzi `dahua-archive-rebuild` lub `dahua-SDK`.** Dalsze poprawki integracji należy wprowadzać w ramach `DahuaSessionService`, `DahuaViewModel` i powiązanych plików w aktualnej wersji `1.8.0`.
+**Nie używać historycznych instrukcji scalania gałęzi `dahua-archive-rebuild` lub `dahua-SDK`.** Dalsze poprawki integracji należy wprowadzać w ramach `DahuaSessionService`, `DahuaViewModel` i powiązanych plików aktualnego kodu. Numer 1.9.0 jest metadanymi projektu i nie potwierdza samodzielnie publikacji ani testów sprzętowych.

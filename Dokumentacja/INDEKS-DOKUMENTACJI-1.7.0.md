@@ -1,5 +1,7 @@
 # Indeks dokumentacji VideoPlayer 1.7.0
 
+> **Archiwum:** ten indeks i wskazane w nim instrukcje opisują linię 1.7.0. Aktualny punkt wejścia dla kodu `1.9-GUI` to [INDEKS-DOKUMENTACJI-1.9-GUI.md](INDEKS-DOKUMENTACJI-1.9-GUI.md).
+
 **Stan przeglądu:** 20.11.2026  
 **Gałąź:** `wersja-1.7`
 

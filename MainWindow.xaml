@@ -20,6 +20,7 @@
             <Setter Property="Margin" Value="0,0,6,6" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="FontSize" Value="12" />
+            <Setter Property="MinHeight" Value="36" />
             <Setter Property="FontWeight" Value="Medium" />
             <Setter Property="Template">
                 <Setter.Value>
@@ -36,7 +37,11 @@
                                 <Setter TargetName="ButtonBorder" Property="Background" Value="#20242B" />
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
-                                <Setter TargetName="ButtonBorder" Property="Opacity" Value="0.4" />
+                                <Setter TargetName="ButtonBorder" Property="Opacity" Value="0.58" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="ButtonBorder" Property="BorderBrush" Value="#FDE047" />
+                                <Setter TargetName="ButtonBorder" Property="BorderThickness" Value="2" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -101,6 +106,13 @@
                                 <Setter TargetName="ChBorder" Property="Background" Value="#384357" />
                                 <Setter TargetName="ChBorder" Property="BorderBrush" Value="#93A3BF" />
                             </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="ChBorder" Property="BorderBrush" Value="#FDE047" />
+                                <Setter TargetName="ChBorder" Property="BorderThickness" Value="2" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="ChBorder" Property="Opacity" Value="0.58" />
+                            </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
@@ -125,7 +137,6 @@
             <Setter Property="VerticalContentAlignment" Value="Center"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="BorderBrush" Value="Transparent"/>
-            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="{x:Type ListBoxItem}">
@@ -145,6 +156,10 @@
                                 <Setter TargetName="ItemBorder" Property="Background" Value="#1E40AF"/>
                                 <Setter TargetName="ItemBorder" Property="BorderBrush" Value="#60A5FA"/>
                                 <Setter Property="Foreground" Value="#FFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                <Setter TargetName="ItemBorder" Property="BorderBrush" Value="#FDE047"/>
+                                <Setter TargetName="ItemBorder" Property="BorderThickness" Value="2"/>
                             </Trigger>
                             <MultiTrigger>
                                 <MultiTrigger.Conditions>
@@ -168,6 +183,15 @@
             <Setter Property="FontSize" Value="11" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Margin" Value="0,0,0,4" />
+        </Style>
+
+        <Style x:Key="DahuaSectionCard" TargetType="Border">
+            <Setter Property="Background" Value="#111722" />
+            <Setter Property="BorderBrush" Value="#344155" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="7" />
+            <Setter Property="Padding" Value="9" />
+            <Setter Property="Margin" Value="0,0,0,8" />
         </Style>
 
         <Style x:Key="DahuaDarkCalendarStyle" TargetType="{x:Type Calendar}">
@@ -836,22 +860,31 @@
                             <StackPanel>
                                 <DockPanel Margin="0,0,0,4">
                                     <TextBlock Text="ODTWARZANIE ARCHIWUM DAHUA" Foreground="#F8FAFC" FontWeight="Bold" FontSize="11" />
-                                    <TextBlock x:Name="DahuaPlaybackPositionText" Text="{Binding Dahua.PlaybackPositionText}" Foreground="#93C5FD" FontWeight="Bold" FontSize="11" HorizontalAlignment="Right" />
+                                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+                                        <TextBlock x:Name="DahuaTimelineHoverText" Text="Najedź na oś, aby odczytać czas" Foreground="#CBD5E1" FontSize="10" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                        <TextBlock x:Name="DahuaPlaybackPositionText" Text="{Binding Dahua.PlaybackPositionText}" Foreground="#93C5FD" FontWeight="Bold" FontSize="11" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                        <Button Content="−" Click="DahuaTimelineZoom_Click" Tag="out" Padding="7,1" Margin="1" ToolTip="Pomniejsz oś czasu" />
+                                        <TextBlock x:Name="DahuaTimelineZoomText" Text="24 h" Foreground="#CBD5E1" FontSize="10" VerticalAlignment="Center" MinWidth="34" TextAlignment="Center" />
+                                        <Button Content="＋" Click="DahuaTimelineZoom_Click" Tag="in" Padding="7,1" Margin="1" ToolTip="Powiększ oś czasu" />
+                                        <Button Content="Reset" Click="DahuaTimelineZoom_Click" Tag="reset" Padding="6,1" Margin="1,0,0,1" ToolTip="Pokaż całą dobę" />
+                                    </StackPanel>
                                 </DockPanel>
                                 <Slider x:Name="DahuaPlaybackPositionSlider" Minimum="0" Maximum="3600" Value="0"
                                         Margin="24,0,8,0" IsEnabled="False" IsMoveToPointEnabled="True"
+                                        AutomationProperties.Name="Pozycja odtwarzania archiwum"
                                         PreviewMouseLeftButtonDown="DahuaPlaybackSlider_MouseLeftButtonDown"
                                         PreviewMouseLeftButtonUp="DahuaPlaybackSlider_MouseLeftButtonUp"
                                         ValueChanged="DahuaPlaybackPositionSlider_ValueChanged"
                                         TickFrequency="1" IsSnapToTickEnabled="False" />
-                                <TextBlock Text="ZIELONY PASEK = NAGRANIE  •  Kliknij = przewiń  •  Przeciągnij po zielonym pasku = zaznacz fragment, także przez granicę godziny  •  Kółko = przybliżenie  •  PPM = reset"
+                                <TextBlock Text="Zielony pas oznacza nagranie. Kliknij, aby rozpocząć lub przewinąć; przeciągnij, aby zaznaczyć fragment. Kółko myszy także zmienia powiększenie."
                                            Foreground="#94A3B8" FontSize="10" Margin="2,2,0,3" />
                                 <Border Background="#101722" BorderBrush="#344155" BorderThickness="1" CornerRadius="4" Padding="5,3" Margin="0,4,0,4">
-                                    <Canvas x:Name="DahuaRecordingTimelineCanvas" Height="42" ClipToBounds="True" Background="Transparent"
+                                    <Canvas x:Name="DahuaRecordingTimelineCanvas" Height="56" ClipToBounds="True" Background="Transparent"
                                             SizeChanged="DahuaRecordingTimelineCanvas_SizeChanged"
                                             PreviewMouseLeftButtonDown="DahuaRecordingTimelineCanvas_MouseLeftButtonDown"
                                             PreviewMouseMove="DahuaRecordingTimelineCanvas_MouseMove"
                                             PreviewMouseLeftButtonUp="DahuaRecordingTimelineCanvas_MouseLeftButtonUp"
+                                            MouseLeave="DahuaRecordingTimelineCanvas_MouseLeave"
                                             LostMouseCapture="DahuaRecordingTimelineCanvas_LostMouseCapture"
                                             MouseWheel="DahuaRecordingTimelineCanvas_MouseWheel"
                                             MouseRightButtonDown="DahuaRecordingTimelineCanvas_ResetZoom" />
@@ -859,7 +892,7 @@
                                 <DockPanel>
                                     <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
                                         <Button Content="Ⅱ Pauza / Wznów" Click="DahuaToggleSynchronizedPlayback_Click" Padding="10,4" Margin="0,0,5,0" />
-                                        <Button Content="■ Stop" Click="DahuaStopSynchronizedPlayback_Click" Style="{StaticResource DahuaRedButton}" Padding="10,4" Margin="0,0,8,0" />
+                                        <Button Content="■ Stop" Click="DahuaStopSynchronizedPlayback_Click" Style="{StaticResource DahuaRedButton}" Padding="10,4" Margin="0,0,8,0" ToolTip="Zatrzymaj odtwarzanie na wszystkich kanałach" AutomationProperties.Name="Zatrzymaj zsynchronizowane odtwarzanie" />
                                         <TextBlock Text="Tempo" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#CBD5E1" FontSize="11" />
                                         <ComboBox x:Name="DahuaArchiveSpeedBox" Width="76" Height="28" Margin="0,0,8,0" SelectedIndex="2" SelectionChanged="DahuaArchiveSpeedBox_SelectionChanged">
                                             <ComboBoxItem Content="0,25×" Tag="0.25" />
@@ -873,9 +906,9 @@
                                         </ComboBox>
                                         <Button Content="▶ Odtwórz zaznaczony fragment" Click="DahuaPlayFromTimeline_Click" Padding="8,4" Margin="0,0,5,0" ToolTip="Odtwarza fragment zaznaczony na osi czasu albo rozpoczyna od klikniętego punktu" />
                                         <Button x:Name="DahuaDownloadTimelineSelectionButton" Content="Eksportuj zaznaczony fragment" Click="DahuaDownloadTimelineSelection_Click" Padding="8,4" Margin="0,0,5,0" />
-                                        <Button x:Name="DahuaCancelDownloadButton" Content="Anuluj pobieranie" Click="DahuaCancelDownload_Click" Padding="8,4" IsEnabled="False" />
+                                        <Button x:Name="DahuaCancelDownloadButton" Content="Anuluj pobieranie" Click="DahuaCancelDownload_Click" Padding="8,4" IsEnabled="False" ToolTip="Przerwij bieżące pobieranie archiwum" AutomationProperties.Name="Anuluj pobieranie archiwum" />
                                     </StackPanel>
-                                    <TextBlock x:Name="DahuaPlaybackSyncStatusText" Text="{Binding Dahua.PlaybackSyncStatusText}" Foreground="#CBD5E1" FontSize="11" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock x:Name="DahuaPlaybackSyncStatusText" Text="{Binding Dahua.PlaybackSyncStatusText}" Foreground="#CBD5E1" FontSize="11" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite" />
                                 </DockPanel>
                             </StackPanel>
                         </Border>
@@ -1136,7 +1169,8 @@
                                             <TextBlock Text="URZĄDZENIE / OPERACJA" Foreground="#8FA4C2"
                                                        FontSize="9" FontWeight="Bold" Margin="0,0,0,3" />
                                             <TextBlock x:Name="DahuaStatusLabel" Text="{Binding Dahua.StatusText}"
-                                                       Foreground="#F1F5F9" FontSize="11" FontWeight="SemiBold"
+                                                       Foreground="#F1F5F9" FontSize="12" FontWeight="SemiBold"
+                                                       AutomationProperties.LiveSetting="Polite"
                                                        TextWrapping="Wrap" />
                                         </StackPanel>
                                     </Border>
@@ -1148,6 +1182,7 @@
                                 <!-- Podzakładka 3.0: Podgląd Live & PTZ -->
                                 <TabItem Header="Podgląd &amp; PTZ">
                                     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,4,5,0">
+                                        <Border Style="{StaticResource DahuaSectionCard}">
                                         <StackPanel>
                                             <TextBlock Text="URZĄDZENIA DAHUA" Style="{StaticResource DahuaFieldLabel}" />
                                             <ListBox x:Name="DahuaDevicesListBox" Height="110" Background="#0F1724" Foreground="#F8FAFC" BorderBrush="#475569" ItemContainerStyle="{StaticResource DahuaListBoxItemStyle}" ItemsSource="{Binding Dahua.Devices}" IsEnabled="{Binding Dahua.IsArchiveInputsEnabled}" SelectionChanged="DahuaDevicesListBox_SelectionChanged" Margin="0,0,0,8">
@@ -1285,6 +1320,7 @@
                                                 <Button Content="Focus -" PreviewMouseDown="DahuaPtzFocusOut_Down" PreviewMouseUp="DahuaPtz_Stop" Padding="9,5" Tag="FOCUS_OUT" />
                                             </WrapPanel>
                                         </StackPanel>
+                                        </Border>
                                     </ScrollViewer>
                                 </TabItem>
 
@@ -1414,7 +1450,7 @@
                                                 <DockPanel Margin="1,0,1,6">
                                                     <TextBlock Text="WYNIKI WYSZUKIWANIA" Style="{StaticResource DahuaFieldLabel}" Margin="0" />
                                                     <TextBlock x:Name="DahuaArchiveResultCountText" Text="Brak wyników" DockPanel.Dock="Right"
-                                                               Foreground="#94A3B8" FontSize="10" VerticalAlignment="Center" />
+                                                               Foreground="#94A3B8" FontSize="11" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
                                                 </DockPanel>
                                                 <DataGrid x:Name="DahuaArchiveRecordsGrid" Grid.Row="1" MinHeight="110" AutoGenerateColumns="False"
                                                       ItemsSource="{Binding Dahua.ArchiveRecords}"
@@ -1457,8 +1493,8 @@
                                         </Border>
 
                                         <StackPanel Grid.Row="2" Margin="0,0,0,2">
-                                            <ProgressBar x:Name="DahuaDownloadProgressBar" Height="8" Margin="0,0,0,6" IsIndeterminate="{Binding Dahua.IsDownloadBusy}" Visibility="{Binding Dahua.IsDownloadBusy, Converter={StaticResource BooleanToVisibilityConverter}}" Background="#13161F" Foreground="#22C55E" />
-                                            <TextBlock x:Name="DahuaDownloadStatusText" Text="{Binding Dahua.DownloadStatusText}" FontSize="11" FontWeight="SemiBold" Foreground="#4ADE80" Margin="0,0,0,6" Visibility="{Binding Dahua.IsDownloadStatusVisible, Converter={StaticResource BooleanToVisibilityConverter}}" TextWrapping="Wrap" />
+                                                    <ProgressBar x:Name="DahuaDownloadProgressBar" Height="10" Margin="0,0,0,6" IsIndeterminate="True" Visibility="{Binding Dahua.IsArchiveActivityBusy, Converter={StaticResource BooleanToVisibilityConverter}}" Background="#13161F" Foreground="#22C55E" AutomationProperties.Name="Wyszukiwanie lub pobieranie nagrania" AutomationProperties.LiveSetting="Polite" />
+                                            <TextBlock x:Name="DahuaDownloadStatusText" Text="{Binding Dahua.DownloadStatusText}" FontSize="12" FontWeight="SemiBold" Foreground="#4ADE80" Margin="0,0,0,6" Visibility="{Binding Dahua.IsDownloadStatusVisible, Converter={StaticResource BooleanToVisibilityConverter}}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="*" />
@@ -1480,6 +1516,7 @@
                                 <!-- Podzakładka 3.2: Konfiguracja urządzeń Dahua (zastępuje DahuaConfigurationWindow) -->
                                 <TabItem Header="Urządzenia">
                                     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,4,5,0">
+                                        <Border Style="{StaticResource DahuaSectionCard}">
                                         <StackPanel>
                                             <TextBlock Text="LISTA SKONFIGUROWANYCH URZĄDZEŃ" Style="{StaticResource DahuaFieldLabel}" />
                                             <ListBox x:Name="DahuaConfigDevicesList" Height="110" Background="#101A2A" Foreground="#FFFFFF" BorderBrush="#42546D" ItemContainerStyle="{StaticResource DahuaListBoxItemStyle}" ItemsSource="{Binding Dahua.Devices}" SelectionChanged="DahuaConfigDevicesList_SelectionChanged" Margin="0,0,0,6">
@@ -1492,10 +1529,10 @@
                                                     </DataTemplate>
                                                 </ListBox.ItemTemplate>
                                             </ListBox>
-                                            <Button Content="＋ Dodaj nowe urządzenie" Click="DahuaConfigAdd_Click" HorizontalAlignment="Stretch" Margin="0,0,0,10" />
+                                            <Button Content="＋ Dodaj nowe urządzenie" Click="DahuaConfigAdd_Click" HorizontalAlignment="Stretch" Margin="0,0,0,10" Style="{StaticResource DahuaBlueButton}" />
 
                                             <TextBlock Text="EDYCJA DANYCH URZĄDZENIA" Style="{StaticResource DahuaFieldLabel}" Foreground="#60A5FA" />
-                                            <TextBlock Text="Nazwa wyświetlana" FontSize="11" Margin="0,0,0,3" />
+                                            <TextBlock Text="Nazwa wyświetlana" Style="{StaticResource DahuaFieldLabel}" />
                                             <TextBox x:Name="DahuaConfigNameBox" Margin="0,0,0,6" />
 
                                             <Grid Margin="0,0,0,6">
@@ -1505,22 +1542,22 @@
                                                     <ColumnDefinition Width="*" />
                                                 </Grid.ColumnDefinitions>
                                                 <StackPanel Grid.Column="0" Margin="0,0,6,0">
-                                                    <TextBlock Text="Adres IP / host" FontSize="11" Margin="0,0,0,3" />
+                                                    <TextBlock Text="Adres IP / host" Style="{StaticResource DahuaFieldLabel}" />
                                                     <TextBox x:Name="DahuaConfigAddressBox" />
                                                 </StackPanel>
                                                 <StackPanel Grid.Column="1" Margin="0,0,6,0">
-                                                    <TextBlock Text="Port SDK" FontSize="11" Margin="0,0,0,3" />
+                                                    <TextBlock Text="Port SDK" Style="{StaticResource DahuaFieldLabel}" />
                                                     <TextBox x:Name="DahuaConfigPortBox" />
                                                 </StackPanel>
                                                 <StackPanel Grid.Column="2">
-                                                    <TextBlock Text="HTTP" FontSize="11" Margin="0,0,0,3" />
+                                                    <TextBlock Text="HTTP" Style="{StaticResource DahuaFieldLabel}" />
                                                     <TextBox x:Name="DahuaConfigHttpPortBox" />
                                                 </StackPanel>
                                             </Grid>
 
-                                            <TextBlock Text="Użytkownik" FontSize="11" Margin="0,0,0,3" />
+                                            <TextBlock Text="Użytkownik" Style="{StaticResource DahuaFieldLabel}" />
                                             <TextBox x:Name="DahuaConfigUsernameBox" Margin="0,0,0,6" />
-                                            <TextBlock Text="Hasło" FontSize="11" Margin="0,0,0,3" />
+                                            <TextBlock Text="Hasło" Style="{StaticResource DahuaFieldLabel}" />
                                             <PasswordBox x:Name="DahuaConfigPasswordBox" Margin="0,0,0,6" />
 
                                             <TextBlock x:Name="DahuaConfigCredentialInfo" Text="Dane logowania są szyfrowane przez Windows DPAPI (CurrentUser)." Foreground="#86EFAC" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,8" />
@@ -1530,6 +1567,7 @@
                                                 <Button Content="🗑 Usuń urządzenie" Click="DahuaConfigDelete_Click" Style="{StaticResource DahuaRedButton}" />
                                             </WrapPanel>
                                         </StackPanel>
+                                        </Border>
                                     </ScrollViewer>
                                 </TabItem>
                             </TabControl>
@@ -1738,8 +1776,8 @@
                 CornerRadius="0" Padding="7,3">
             <Grid>
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="18" />
                     <RowDefinition Height="21" />
+                    <RowDefinition Height="27" />
                 </Grid.RowDefinitions>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -1753,7 +1791,8 @@
                     <Ellipse x:Name="StatusIndicator" Width="7" Height="7" Fill="#687386"
                              Margin="0,0,8,0" VerticalAlignment="Center" />
                     <TextBlock x:Name="StatusText" Text="{Binding StatusMessage}" Foreground="#C7D0DE"
-                               FontSize="11" TextWrapping="NoWrap" VerticalAlignment="Center"
+                               FontSize="12" TextWrapping="NoWrap" VerticalAlignment="Center"
+                               AutomationProperties.LiveSetting="Polite"
                                TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
                 </DockPanel>
                 <StackPanel Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
@@ -1761,14 +1800,16 @@
                                Foreground="#93A4BC" FontSize="10" TextWrapping="NoWrap"
                                Margin="0" MaxHeight="14" TextTrimming="CharacterEllipsis" />
                     <TextBlock x:Name="ExportProgressText" Text="{Binding Export.ProgressText}"
-                               Foreground="#C7D0DE" FontSize="10" VerticalAlignment="Center"
+                               Foreground="#C7D0DE" FontSize="11" VerticalAlignment="Center"
+                               AutomationProperties.LiveSetting="Polite"
                                TextTrimming="CharacterEllipsis" />
                 </StackPanel>
                 <Border Grid.Row="1" Grid.Column="1" Background="#242B38" CornerRadius="4"
                         Padding="2" VerticalAlignment="Center" Margin="0,0,10,0">
                     <ProgressBar x:Name="ExportProgressBar" Minimum="0" Maximum="100"
                                  Value="{Binding Export.ProgressPercent}" Height="5"
-                                 Background="#242B38" Foreground="#3478F6" BorderThickness="0" />
+                                 Background="#242B38" Foreground="#3478F6" BorderThickness="0"
+                                 AutomationProperties.Name="Postęp eksportu" AutomationProperties.LiveSetting="Polite" />
                 </Border>
                 <Button x:Name="CancelExportButton" Content="Anuluj" Padding="10,5" Margin="0"
                         Visibility="{Binding Export.IsBusy, Converter={StaticResource BooleanToVisibilityConverter}}"
