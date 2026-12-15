@@ -3,7 +3,7 @@
 **Stan:** 20.11.2026  
 **Wersja aplikacji:** `1.8.0`
 
-Ten dokument zachowuje istotne informacje z dokumentacji etapowej i starszych opisów technicznych. Jest dokumentem historycznym, a nie instrukcją obsługi. Aktualne procedury użytkownika i wdrożenia znajdują się w `VideoPlayer-1.8.0-Dokumentacja.md`.
+Ten dokument zachowuje istotne informacje z dokumentacji etapowej i starszych opisów technicznych. Jest dokumentem historycznym, a nie instrukcją obsługi. Aktualna instrukcja dla gałęzi `1.9-GUI` znajduje się w [VideoPlayer-1.9.0-Dokumentacja.md](../VideoPlayer-1.9.0-Dokumentacja.md).
 
 ## 1. Początki projektu i wersje wcześniejsze
 
@@ -157,4 +157,4 @@ Po ustabilizowaniu funkcji wydania 1.7.0 przeprowadzono kompleksową przebudowę
 
 ## 10. Dokumenty źródłowe
 
-Ten zapis konsoliduje najważniejsze informacje z wcześniejszych etapów 1.3.2–1.7.0 (w tym archiwalnego `ETAP-6-Raportowanie-i-wydanie-1.7-Wersja-1.7.md`) oraz dokumentacji wydania 1.8.0. W razie rozbieżności obowiązuje aktualna instrukcja `VideoPlayer-1.8.0-Dokumentacja.md` oraz bieżący kod rozwiązania `VideoPlayer.slnx`.
+Ten zapis konsoliduje najważniejsze informacje z wcześniejszych etapów 1.3.2–1.7.0 (w tym archiwalnego `ETAP-6-Raportowanie-i-wydanie-1.7-Wersja-1.7.md`) oraz dokumentacji wydania 1.8.0. W razie rozbieżności dla bieżącej aplikacji obowiązuje kod rozwiązania `VideoPlayer.slnx` i [instrukcja 1.9-GUI](../VideoPlayer-1.9.0-Dokumentacja.md).

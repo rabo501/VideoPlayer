@@ -1,5 +1,7 @@
 # VideoPlayer 1.7.0 — informacje o wydaniu
 
+> **Archiwum wydania 1.7.0.** Aktualne dokumenty wskazuje [indeks 1.9-GUI](../INDEKS-DOKUMENTACJI-1.9-GUI.md).
+
 ## Najważniejsze zmiany
 
 - Ujednolicone okno główne do pracy z nagraniami, zdarzeniami, analizą i podglądem kamer.

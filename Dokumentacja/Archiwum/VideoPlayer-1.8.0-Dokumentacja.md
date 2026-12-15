@@ -1,4 +1,5 @@
 # VideoPlayer 1.8.0
+> **Archiwum:** instrukcja dla wersji 1.8.0. Aktualna instrukcja gałęzi `1.9-GUI`: [VideoPlayer-1.9.0-Dokumentacja.md](../VideoPlayer-1.9.0-Dokumentacja.md).
 ## Dokumentacja użytkownika i uruchomienia
 
 Stan dokumentacji: 20.11.2026. Wydanie: 1.8.0. Dokument opisuje aktualny zakres aplikacji, lokalny OCR, wykrywanie ruchu, integrację Dahua, eksport, raporty, architekturę MVVM oraz przechowywanie danych.

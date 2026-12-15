@@ -62,11 +62,11 @@ namespace VideoPlayer.ViewModels
         private bool _isSdkInitialized;
 
         [ObservableProperty]
-        [NotifyPropertyChangedFor(nameof(IsArchiveInputsEnabled), nameof(IsDownloadStatusVisible))]
+        [NotifyPropertyChangedFor(nameof(IsArchiveInputsEnabled), nameof(IsDownloadStatusVisible), nameof(IsArchiveActivityBusy))]
         private bool _isArchiveSearching;
 
         [ObservableProperty]
-        [NotifyPropertyChangedFor(nameof(IsArchiveInputsEnabled), nameof(IsDownloadStatusVisible))]
+        [NotifyPropertyChangedFor(nameof(IsArchiveInputsEnabled), nameof(IsDownloadStatusVisible), nameof(IsArchiveActivityBusy))]
         private bool _isDownloadBusy;
 
         [ObservableProperty]
@@ -81,6 +81,7 @@ namespace VideoPlayer.ViewModels
         public bool CanConnect => !IsConnected && !IsConnecting;
         public bool CanDisconnect => IsConnected && !IsConnecting;
         public bool IsArchiveInputsEnabled => !IsArchiveSearching && !IsDownloadBusy;
+        public bool IsArchiveActivityBusy => IsArchiveSearching || IsDownloadBusy;
         public bool IsDownloadStatusVisible => !string.IsNullOrWhiteSpace(DownloadStatusText) || IsDownloadBusy || IsArchiveSearching;
 
         public DahuaSdkInitResult EnsureSdkInitialized()

@@ -1,51 +1,52 @@
-# VideoPlayer 1.8.0
+# VideoPlayer 1.9.0 — gałąź `1.9-GUI`
 
-Windows desktop application (WPF, .NET 8, x64) for reviewing and analyzing video recordings.
+Aplikacja desktopowa dla systemu Windows (WPF, .NET 8, x64) do przeglądania i analizowania nagrań wideo.
 
-## Main features
+## Najważniejsze funkcje
 
-- Local video playback using mpv.
-- Frame navigation, timeline, clip ranges, screenshots and export through FFmpeg.
-- Event markers, local case archive (multi-recording cases) and local SQLite history/session storage.
-- Local license-plate OCR using Tesseract (single shared `TesseractEngine` per session, raw BGRA pixel pipeline without intermediate disk/PNG files) and parallel multi-frame video plate search (`ffmpeg -> stdout` + `System.Threading.Channels`); the operator verifies and confirms the suggested plate.
-- Motion detection with a selectable region of interest (ROI), configurable sensitivity and event duration, saved time ranges and motion-area preview.
-- PDF and CSV event/case reports with parallel PDF thumbnail extraction.
-- Dahua recorder live view, multi-channel archive playback and DAV-to-MP4 download via `DahuaSessionService`.
-- Modular MVVM architecture (`CommunityToolkit.Mvvm` ViewModels + isolated services + `VideoPlayer.Tests` xUnit suite).
+- Odtwarzanie lokalnych nagrań za pomocą mpv.
+- Nawigacja klatka po klatce, oś czasu, zakresy klipów, zrzuty klatek i eksport z użyciem FFmpeg.
+- Znaczniki zdarzeń, lokalne archiwum spraw obejmujące wiele nagrań oraz lokalna historia i dane sesji w SQLite.
+- Lokalny OCR tablic rejestracyjnych za pomocą Tesseracta (jedna współdzielona instancja `TesseractEngine` na sesję, przetwarzanie surowych pikseli BGRA bez plików pośrednich na dysku ani obrazów PNG) oraz równoległe wyszukiwanie tablic w wielu klatkach nagrania (`ffmpeg -> stdout` i `System.Threading.Channels`). Operator weryfikuje i zatwierdza proponowany numer.
+- Wykrywanie ruchu z wybieranym obszarem analizy (ROI), regulowaną czułością i czasem trwania zdarzenia, zapisem zakresów czasu i podglądem obszaru ruchu.
+- Raporty zdarzeń i spraw w formatach PDF i CSV oraz równoległe pobieranie miniatur do raportów PDF.
+- Podgląd na żywo z rejestratora Dahua, wielokanałowe odtwarzanie archiwum i pobieranie DAV do MP4 przez `DahuaSessionService`.
+- Ulepszony polski interfejs operatora: osobny wybór kamery do wyszukiwania archiwum i kanałów do odtwarzania synchronicznego, czytelniejsze wyniki NVR, powiększana oś nagrań z odczytem czasu pod kursorem, widoczny fokus klawiatury i komunikaty operacyjne.
+- Modułowa architektura MVVM (`CommunityToolkit.Mvvm`), wyspecjalizowane ViewModele, wydzielone serwisy i zestaw testów xUnit `VideoPlayer.Tests`.
 
-## Documentation
+## Dokumentacja
 
-- [Documentation index and obsolete-file review — 1.8.0](Dokumentacja/INDEKS-DOKUMENTACJI-1.8.0.md)
-- [Development chronology through 1.8.0](Dokumentacja/HISTORIA-ZMIAN-VideoPlayer-do-1.8.0.md)
+- [Aktualny indeks dokumentacji — 1.9-GUI](Dokumentacja/INDEKS-DOKUMENTACJI-1.9-GUI.md)
+- [Instrukcja użytkownika i uruchomienia — 1.9.0](Dokumentacja/VideoPlayer-1.9.0-Dokumentacja.md)
+- [Informacje o wydaniu 1.9.0](Dokumentacja/VideoPlayer-1.9.0-Informacje-o-wydaniu.md)
+- [Lista kontrolna publikacji 1.9.0](Dokumentacja/VideoPlayer-1.9.0-Lista-publikacyjna.md)
+- [Przebudowa głównego okna i GUI — 1.9](Dokumentacja/Przebudowa-okna-glownego-1.9.md)
+- [Dokumentacja techniczna archiwum Dahua](Dokumentacja/Przebudowa-Archiwum-Dahua.md)
+- [Instrukcja osi czasu i pobierania nagrań Dahua](Dokumentacja/Pobieranie-fragmentu-z-osi-czasu.md)
+- [Ochrona danych logowania Dahua (DPAPI)](Dokumentacja/Ochrona-danych-logowania-Dahua.md)
 
-- [User and deployment manual — 1.8.0](Dokumentacja/VideoPlayer-1.8.0-Dokumentacja.md)
-- [Release notes — 1.8.0](Dokumentacja/VideoPlayer-1.8.0-Informacje-o-wydaniu.md)
-- [Publication checklist — 1.8.0](Dokumentacja/VideoPlayer-1.8.0-Lista-publikacyjna.md)
-- [Dahua archive technical documentation](Dokumentacja/Przebudowa-Archiwum-Dahua.md)
-- [Dahua credentials protection (DPAPI)](Dokumentacja/Ochrona-danych-logowania-Dahua.md)
+Dokumenty oznaczone wersją 1.8.0, 1.7.0 lub starszą są materiałami historycznymi, a nie aktualną instrukcją obsługi. Znajdują się w katalogu [Dokumentacja/Archiwum](Dokumentacja/Archiwum/).
 
-Older documents labelled 1.3.2 or 1.7 are historical references, not the current user manual.
+## Wymagania kompilacji i testowania
 
-## Build and test requirements
+- System Windows oraz Visual Studio (lub .NET 8 SDK) z obsługą aplikacji desktopowych WPF.
+- Docelowa platforma x64.
+- Katalogi uruchomieniowe mpv i FFmpeg w katalogu projektu.
+- Pliki lokalnego OCR: biblioteka Tesseract, natywne biblioteki Tesseract/Leptonica x64, angielski plik danych `eng.traineddata` oraz Microsoft Visual C++ Redistributable 2015–2022 (x64).
 
-- Windows and Visual Studio (or .NET 8 SDK) with .NET 8 desktop/WPF support.
-- x64 target platform.
-- mpv and FFmpeg runtime folders in the project directory.
-- Local OCR runtime files: Tesseract wrapper, native x64 Tesseract/Leptonica libraries, English trained data and Microsoft Visual C++ Redistributable 2015–2022 (x64).
-
-Build and test commands:
+Polecenia kompilacji i testowania:
 
 ```bat
 dotnet test VideoPlayer.slnx -c Release
 dotnet build VideoPlayer.csproj -c Release -p:Platform=x64
 ```
 
-See the deployment manual and publication checklist for the complete runtime layout and pre-release tests.
+Pełny układ plików uruchomieniowych oraz testy przed wydaniem opisują instrukcja uruchomienia i lista kontrolna publikacji.
 
-## Data and privacy
+## Dane i prywatność
 
-OCR runs locally; the selected frame/crop is processed by the local Tesseract engine. Application history, markers, case links and session data are stored in the local `VideoPlayer.db` file next to the application. Keep a backup of this database when upgrading.
+OCR działa lokalnie — wybrana klatka lub jej wycinek są przetwarzane przez lokalny silnik Tesseract. Historia aplikacji, znaczniki, powiązania spraw i dane sesji są przechowywane w lokalnym pliku `VideoPlayer.db` obok aplikacji. Przed aktualizacją wykonaj kopię zapasową tej bazy.
 
-## Release status
+## Wersja i stan weryfikacji
 
-Version metadata is set to **1.8.0**. A Windows x64 Release build, unit test run (`VideoPlayer.Tests`), and final target-machine validation must be completed before distributing a binary package.
+Metadane projektu wskazują wersję **1.9.0**, a bieżąca gałąź źródłowa to `1.9-GUI`. Sam numer wersji nie oznacza, że opublikowano paczkę. Przed dystrybucją wykonaj listę kontrolną publikacji 1.9, w tym testy na docelowym komputerze i rejestratorze.

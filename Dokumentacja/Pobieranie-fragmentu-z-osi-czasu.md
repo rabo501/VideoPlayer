@@ -1,55 +1,38 @@
-# Pobieranie fragmentu archiwum z osi czasu
+# Archiwum Dahua — obsługa osi czasu i pobieranie
 
-## Obsługa osi czasu
+Instrukcja dotyczy interfejsu linii `1.9-GUI` (metadane projektu 1.9.0). Eksport korzysta z lokalnego Dahua NetSDK i FFmpeg; test na urządzeniu jest wymagany przed wdrożeniem.
 
-Po poprawkach obsługa nie wymaga przełączania trybu zaznaczania:
+## Wyszukanie materiału
 
-- **Kliknięcie zielonego paska** ustawia czas. Jeśli archiwum jest już odtwarzane, program przewija wszystkie aktywne kanały do wskazanego miejsca.
-- **Przeciągnięcie po zielonym pasku** zaznacza przedział. Zaznaczenie musi mieścić się w jednym ciągłym rekordzie nagrania.
-- **Odtwórz od wskazanego** rozpoczyna odtwarzanie od klikniętego czasu do końca ciągłego nagrania albo odtwarza dokładnie zaznaczony przedział.
-- **Pobierz zaznaczony** otwiera wybór pliku i formatu DAV/MP4.
-- Kółko myszy przybliża/o oddala oś czasu, prawy przycisk resetuje powiększenie.
+1. W trybie **Rejestrator** otwórz **Archiwum NVR**.
+2. Wybierz kamerę w polu **Kamera do wyszukania**. To pole steruje zapytaniem i osią czasu; nie jest zmieniane przez wybór Live ani przez checklistę odtwarzania synchronicznego.
+3. Ustaw datę i godzinę początku oraz końca, następnie wybierz **Wyszukaj nagrania**.
+4. Sprawdź komunikat operacji, licznik i wyniki. Zaznaczony wiersz wskazuje pojedynczy rekord do odtworzenia lub pobrania.
 
-Zielone pasy oznaczają dostępne nagrania. Klikanie i przeciąganie poza zielonym pasem jest ignorowane z komunikatem w pasku statusu.
+## Oś czasu
 
-## Pobieranie
+- Zielone pasy przedstawiają wyszukane nagrania dla wybranego kanału i dnia.
+- Najedź kursorem, aby odczytać datę, czas, kanał oraz granice rekordu.
+- Kliknięcie zielonego odcinka rozpoczyna odtwarzanie od tego czasu. Podczas aktywnego odtwarzania kliknięcie przewija do wskazanej pozycji.
+- Przeciągnięcie po zielonych odcinkach zaznacza zakres. Zakres może przejść przez granicę kolejnych plików, jeżeli nagranie jest ciągłe. Przerwa bez pokrycia zostanie odrzucona i wyświetli komunikat.
+- Użyj przycisków **− / +** lub kółka myszy, by zmienić powiększenie. **Reset** albo prawy przycisk myszy pokazuje całą dobę.
+- **Odtwórz zaznaczony fragment** odtwarza zakres zaznaczenia; bez zaznaczenia rozpoczyna od ustawionego czasu, jeżeli w tym miejscu jest nagranie.
+- **Eksportuj zaznaczony fragment** uruchamia pobieranie zakresu. Wybierz miejsce i format w oknie zapisu.
 
-1. Wybierz urządzenie, kanał i dzień w panelu Dahua.
-2. Wyszukaj nagrania dla wybranego kanału i dnia.
-3. Na osi czasu kliknij i przeciągnij po zielonym pasku, aby zaznaczyć interesujący przedział.
-4. Kliknij **Pobierz zaznaczony**.
-5. W oknie zapisu wybierz format i lokalizację.
+## Odtworzenie lub pobranie wyniku z tabeli
 
-Zapisany zostaje tylko jeden plik wynikowy w formacie wybranym przez użytkownika:
-- **MP4** – plik DAV jest pobierany do katalogu tymczasowego, konwertowany przez FFmpeg, a następnie usuwany.
-- **DAV** – oryginalny kontener archiwum zapisywany bezpośrednio pod wybraną nazwą.
+- **Odtwórz zaznaczone** odtwarza wybrany rekord z NVR.
+- **Pobierz zaznaczone i otwórz** pobiera wybrany rekord i wczytuje plik lokalnie do głównego odtwarzacza.
+- Gdy tabela nie ma zaznaczonego wiersza, **Pobierz zakres i otwórz** korzysta z przedziału daty i czasu w formularzu.
+- Odtwarzanie synchroniczne dla wielu kamer konfiguruje się niezależnie w rozwijanej sekcji Archiwum NVR.
 
-Nie powstaje druga kopia wynikowa. Przy konwersji MP4 plik źródłowy DAV i wynikowy MP4 istnieją równocześnie tylko na czas konwersji.
+## Formaty, postęp i anulowanie
 
-## Postęp i anulowanie
+- **DAV** zapisuje kontener pobrany z rejestratora.
+- **MP4** powstaje przez konwersję lokalnym FFmpeg. DAV jest plikiem pośrednim i jest usuwany po zakończeniu konwersji.
+- Interfejs pokazuje wskaźnik aktywności i komunikat wyszukiwania/pobierania. Dostępny przycisk **Anuluj pobieranie** przerywa bieżącą operację; po anulowaniu lub błędzie niekompletny plik tymczasowy jest sprzątany przez implementację pobierania.
+- Postęp może być nieokreślony, gdy SDK nie raportuje wiarygodnego rozmiaru lub liczby bajtów.
 
-- Postęp pobierania jest wyświetlany w statusie archiwum, jeśli SDK udostępnia rozmiar całkowity.
-- Przycisk **Anuluj pobieranie** przerywa pobieranie lub konwersję.
-- Nieukończony plik wynikowy jest usuwany po błędzie/anulowaniu.
-- Pobieranie ma limit czasu 30 minut.
+## Kontrola przed użyciem operacyjnym
 
-## Testy manualne
-
-1. Wyszukaj nagrania na kanale, na którym są dostępne ciągłe fragmenty.
-2. Kliknij zielony pasek. Sprawdź ustawienie czasu.
-3. Uruchom odtwarzanie przyciskiem **Odtwórz od wskazanego**.
-4. Podczas odtwarzania kliknij inne miejsce zielonego paska i sprawdź przewijanie.
-5. Przeciągnij po zielonym pasku. Sprawdź podświetlenie i dokładne czasy.
-6. Spróbuj przeciągnąć przez przerwę między nagraniami – zaznaczenie powinno zostać odrzucone.
-7. Pobierz zaznaczenie jako DAV, a następnie jako MP4.
-8. Anuluj pobieranie i sprawdź, czy nie pozostał niekompletny plik.
-9. Sprawdź dotychczasowe wyszukiwanie, odtwarzanie wielokanałowe i pobieranie do głównego odtwarzacza.
-
-Kompilację WPF oraz testy sprzętowe należy wykonać lokalnie w Visual Studio na Windows z rejestratorem BCS/Dahua.
-
-
-## Synchronizacja suwaka odtwarzania z osią godzin Dahua
-- Suwak i oś godzin korzystają z jednego punktu odniesienia: pełnej daty i godziny, a nie samej godziny względem różnych dat.
-- Zmiana dnia na osi aktualizuje zakres suwaka; przejście odtwarzania przez północ aktualizuje dzień osi.
-- Pozycja odtwarzania jest dodatkowo oznaczana pionową linią i etykietą czasu na pasku godzin.
-- Podczas przeciągania suwaka etykieta i znacznik na osi pokazują podgląd wybranej pozycji; zatwierdzenie nadal wykonuje zsynchronizowane przewinięcie kanałów.
+Na docelowym rejestratorze sprawdź kanał i datę, wyszukiwanie przez kilka godzin i przez północ, seek, wybór i eksport zakresu, zakres przez sąsiednie segmenty, odrzucenie przerwy, anulowanie, MP4/DAV oraz odtwarzanie wielokanałowe. Zapisz model NVR, firmware i wynik. Sam opis procedury nie oznacza, że test sprzętowy został wykonany.

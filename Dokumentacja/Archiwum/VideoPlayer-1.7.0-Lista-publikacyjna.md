@@ -1,5 +1,7 @@
 # VideoPlayer 1.7.0 — lista kontrolna publikacji
 
+> **Archiwum wydania 1.7.0.** Checklistę dla bieżącego kodu znajdziesz w [VideoPlayer-1.9.0-Lista-publikacyjna.md](../VideoPlayer-1.9.0-Lista-publikacyjna.md).
+
 ## Kompilacja
 - [ ] Wersja projektu: 1.7.0.
 - [ ] Konfiguracja Release, platforma x64.
