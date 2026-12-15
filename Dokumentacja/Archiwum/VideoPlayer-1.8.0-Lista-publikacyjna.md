@@ -1,5 +1,7 @@
 # VideoPlayer 1.8.0 — lista kontrolna publikacji
 
+> **Archiwum wydania 1.8.0.** Checklistę dla bieżącego kodu znajdziesz w [VideoPlayer-1.9.0-Lista-publikacyjna.md](../VideoPlayer-1.9.0-Lista-publikacyjna.md).
+
 ## Kompilacja i testy automatyczne
 - [ ] Wersja projektu: 1.8.0 (`AssemblyVersion` / `FileVersion`: `1.8.0.0`, `InformationalVersion`: `1.8.0`).
 - [ ] Konfiguracja Release, platforma x64.

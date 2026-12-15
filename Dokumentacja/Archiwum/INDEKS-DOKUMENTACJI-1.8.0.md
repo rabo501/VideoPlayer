@@ -1,5 +1,7 @@
 # Indeks dokumentacji VideoPlayer 1.8.0
 
+> **Archiwum:** ten indeks i wymienione niżej instrukcje opisują linię 1.8.0. Aktualny punkt wejścia dla gałęzi `1.9-GUI` znajduje się w [INDEKS-DOKUMENTACJI-1.9-GUI.md](../INDEKS-DOKUMENTACJI-1.9-GUI.md).
+
 **Stan przeglądu:** 20.11.2026  
 **Wersja:** `1.8.0`
 
@@ -9,12 +11,12 @@ Celem indeksu jest wskazanie dokumentów, z których należy korzystać, materia
 
 | Plik | Status | Przeznaczenie |
 |---|---|---|
-| `VideoPlayer-1.8.0-Dokumentacja.md` | **AKTUALNY** | Główna instrukcja użytkownika i wdrożenia wydania 1.8.0. |
-| `VideoPlayer-1.8.0-Informacje-o-wydaniu.md` | **AKTUALNY** | Zakres zmian (MVVM, wydzielone serwisy, optymalizacja OCR, testy) i uwagi do wydania 1.8.0. |
-| `VideoPlayer-1.8.0-Lista-publikacyjna.md` | **AKTUALNY** | Checklista testów jednostkowych, kompilacji, paczki i testów przed dystrybucją 1.8.0. |
-| `Ochrona-danych-logowania-Dahua.md` | **AKTUALNY TECHNICZNIE** | DPAPI, migracja danych logowania i ograniczenia przenoszenia konfiguracji. |
-| `Przebudowa-Archiwum-Dahua.md` | **AKTUALNY TECHNICZNIE** | Szczegóły NetSDK (`DahuaSessionService`), archiwum, pobierania DAV i PTZ. |
-| `Dahua-NetSDK-Instrukcja.md` | **AKTUALNY SKRÓT** | Wskazuje aktualne zasady i odsyła do szczegółowego opisu archiwum Dahua. |
+| `VideoPlayer-1.8.0-Dokumentacja.md` | **ARCHIWUM 1.8.0** | Instrukcja użytkownika i wdrożenia właściwa dla 1.8.0. |
+| `VideoPlayer-1.8.0-Informacje-o-wydaniu.md` | **ARCHIWUM 1.8.0** | Zakres zmian MVVM/OCR i uwagi do wydania 1.8.0. |
+| `VideoPlayer-1.8.0-Lista-publikacyjna.md` | **ARCHIWUM 1.8.0** | Checklista publikacji właściwa dla wydania 1.8.0. |
+| `../Ochrona-danych-logowania-Dahua.md` | **AKTUALNY TECHNICZNIE** | DPAPI, migracja danych logowania i ograniczenia przenoszenia konfiguracji. |
+| `../Przebudowa-Archiwum-Dahua.md` | **ZAKTUALIZOWANY DLA 1.9-GUI** | Szczegóły NetSDK (`DahuaSessionService`), archiwum, pobierania DAV i PTZ. |
+| `../Dahua-NetSDK-Instrukcja.md` | **AKTUALNY SKRÓT** | Wskazuje aktualne zasady i odsyła do szczegółowego opisu archiwum Dahua. |
 | `HISTORIA-ZMIAN-VideoPlayer-do-1.8.0.md` | **ARCHIWUM / KRONIKA — ZACHOWAĆ** | Skonsolidowana chronologia zmian i decyzji technicznych aż do wydania 1.8.0. |
 
 ## 2. Materiały historyczne z linii 1.7 i wcześniejszych
@@ -27,4 +29,4 @@ Celem indeksu jest wskazanie dokumentów, z których należy korzystać, materia
 
 ## 3. Zasada nadrzędna
 
-W razie sprzeczności obowiązuje aktualny kod rozwiązania `VideoPlayer.slnx`, instrukcja `VideoPlayer-1.8.0-Dokumentacja.md` i dokumentacja wydania 1.8.0. Materiały oznaczone jako archiwalne nie powinny być wykorzystywane jako bieżące instrukcje obsługi lub wdrożenia.
+W razie sprzeczności dla bieżącego interfejsu obowiązuje kod rozwiązania i dokumentacja wskazana w [indeksie 1.9-GUI](../INDEKS-DOKUMENTACJI-1.9-GUI.md). Ten indeks zachowuje historyczny przegląd dokumentów dla linii 1.8.0.

@@ -1,5 +1,7 @@
 # VideoPlayer 1.8.0 — informacje o wydaniu
 
+> **Archiwum wydania 1.8.0.** Bieżące dokumenty 1.9-GUI wskazuje [indeks dokumentacji](../INDEKS-DOKUMENTACJI-1.9-GUI.md).
+
 ## Najważniejsze zmiany w wersji 1.8.0
 
 - **Przebudowa architektury na MVVM (`CommunityToolkit.Mvvm`)**: wydzielono `MainViewModel` oraz wyspecjalizowane ViewModele (`PlateOcrViewModel`, `DahuaViewModel`, `EventCenterViewModel`, `MotionDetectionViewModel`, `ExportViewModel`, `PlateSearchViewModel`, `CaseArchiveViewModel`, `HistoryViewModel`), odciążając warstwę code-behind `MainWindow.*.cs`.

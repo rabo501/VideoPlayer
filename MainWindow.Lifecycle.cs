@@ -88,9 +88,12 @@ namespace VideoPlayer
             SaveSession();
             _closing = true;
             ViewModel.CancelPendingOperations();
-            try { if (_operationTask != null) await _operationTask; } catch { }
-            try { if (_motionTask != null) await _motionTask; } catch { }
-            try { await _mpvService.DisposeAsync(); } catch { }
+            try { if (_operationTask != null) await _operationTask; }
+            catch (Exception ex) { ApplicationDiagnostics.WriteFailure("Waiting for the active media operation during shutdown failed", ex); }
+            try { if (_motionTask != null) await _motionTask; }
+            catch (Exception ex) { ApplicationDiagnostics.WriteFailure("Waiting for motion analysis during shutdown failed", ex); }
+            try { await _mpvService.DisposeAsync(); }
+            catch (Exception ex) { ApplicationDiagnostics.WriteFailure("Disposing the MPV service during shutdown failed", ex); }
             CleanupDahuaOnClosing();
             ViewModel.Dispose();
             _allowClose = true;

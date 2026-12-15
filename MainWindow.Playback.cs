@@ -51,7 +51,7 @@ namespace VideoPlayer
         {
             if(!_ready||_opening||ViewModel.Export.IsBusy||_shutdownRequested)return;
             if(!File.Exists(path)){ViewModel.StatusMessage="Plik nie istnieje.";return;}
-            SetWorkspaceMode(WorkspaceMode.Player);
+            SetWorkspaceMode(WorkspaceMode.Player, 0);
             SaveSession();_opening=true;
             try
             {

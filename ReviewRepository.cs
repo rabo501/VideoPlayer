@@ -30,9 +30,8 @@ namespace VideoPlayer
         private readonly string _cs;
         public ReviewRepository(string? directoryPath = null)
         {
-            string dataDirectory = directoryPath ?? AppContext.BaseDirectory;
-            Directory.CreateDirectory(dataDirectory);
-            _cs=new SqliteConnectionStringBuilder {DataSource=Path.Combine(dataDirectory,"VideoPlayer.db")}.ToString();
+            string databasePath = VideoPlayerDatabasePath.Resolve(directoryPath);
+            _cs=new SqliteConnectionStringBuilder {DataSource=databasePath}.ToString();
             using var c=Open(); using var q=c.CreateCommand();
             q.CommandText="CREATE TABLE IF NOT EXISTS ReviewSessions (SourcePath TEXT PRIMARY KEY, Payload TEXT NOT NULL, UpdatedUtc TEXT NOT NULL);";
             q.ExecuteNonQuery();

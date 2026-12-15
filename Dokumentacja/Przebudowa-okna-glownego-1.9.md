@@ -1,5 +1,8 @@
 # VideoPlayer 1.9 — przebudowa głównego okna
 
+**Stan:** 15.12.2026 — opis dotyczy bieżącej gałęzi `1.9-GUI` i metadanych 1.9.0.
+**Weryfikacja kodu:** kompilacja Release bez błędów/ostrzeżeń; testy automatyczne 70/70. Pełny test GUI, czytnika ekranu, wielu monitorów i rejestratora pozostaje do wykonania ręcznie przed publikacją.
+
 ## Cel
 Nowa linia interfejsu głównego okna przy zachowaniu dotychczasowych funkcji i integracji.
 
@@ -24,7 +27,7 @@ Nowa linia interfejsu głównego okna przy zachowaniu dotychczasowych funkcji i 
 - każdą większą zmianę układu sprawdzać kompilacją i testami regresji w Windows.
 
 ## Status
-Pierwsza iteracja głównego układu została skompilowana przez użytkownika. Druga iteracja porządkuje panel narzędzi; wymaga kompilacji i testów funkcjonalnych w Windows.
+Zmiany głównego układu, kategorii panelu narzędzi, Archiwum NVR, osi Dahua, fokusu klawiatury i statusów operacyjnych zostały wprowadzone. Punkty „wymagana kompilacja/test” w kolejnych etapach są checklistą kontroli manualnej układu i sprzętu; automatyczna kompilacja nie potwierdza wszystkich zachowań runtime.
 
 
 ## Trzeci zakres zmian — pasek sterowania odtwarzaniem
@@ -34,7 +37,7 @@ Pierwsza iteracja głównego układu została skompilowana przez użytkownika. D
 - wyróżnienie wyboru prędkości odtwarzania jako osobnej grupy;
 - zachowanie istniejących nazw kontrolek, bindingów i handlerów; nie zmieniono logiki odtwarzania ani synchronizacji osi czasu.
 
-Ten zakres wymaga kompilacji i sprawdzenia układu w Windows, szczególnie przy szerokim i zwężonym oknie.
+Kontrola manualna: sprawdzić układ w Windows przy szerokim i zwężonym oknie.
 
 
 ## Czwarty zakres zmian — górny pasek narzędzi i nawigacji
@@ -43,7 +46,7 @@ Ten zakres wymaga kompilacji i sprawdzenia układu w Windows, szczególnie przy 
 - zachowanie wszystkich dotychczasowych nazw kontrolek, handlerów, skrótów klawiaturowych i poleceń menu;
 - bez zmian w logice przełączania trybów, otwierania plików, OCR, widoku, sesji i panelu narzędzi.
 
-Ten zakres wymaga kompilacji i sprawdzenia w Windows przy typowej oraz minimalnej szerokości okna. Należy zwrócić szczególną uwagę na to, czy prawa strefa szybkich akcji mieści się bez obcinania.
+Kontrola manualna: sprawdzić typową i minimalną szerokość okna oraz czy prawa strefa szybkich akcji mieści się bez obcinania.
 
 
 ## Piąty zakres zmian — oś czasu i pasek statusu
@@ -108,7 +111,7 @@ Wymagane testy Windows: zamknięcie i ponowne uruchomienie z zapamiętanym rozmi
 - SDK renderuje bezpośrednio do uchwytu okna PictureBox, dlatego skalowanie realizowane jest przez zmianę rozmiaru i położenia tego samego PictureBox wewnątrz przycinanego panelu;
 - uchwyt HWND przekazany do SDK pozostaje niezmienny, a zmiana skali nie restartuje strumienia;
 - reset widoku przywraca dopasowanie również dla Dahua;
-- bazowe proporcje obrazu przyjęto jako 16:9; tryb wypełnienia i większe powiększenia mogą przycinać krawędzie.
+- proporcje obrazu są aktualizowane z metadanych strumienia dla danego kanału; do czasu otrzymania metadanych/fallbacku kod inicjuje wartość 16:9. Tryb wypełnienia i większe powiększenia mogą przycinać krawędzie. Nie należy wymuszać stałych proporcji 16:9 dla źródeł o innej geometrii.
 
 Wymagane testy: wszystkie tryby skali podczas Live, zmiana kanałów, przełączanie Player/Dahua, reset widoku oraz płynność obrazu. Należy ponownie sprawdzić dotychczasowe skalowanie mpv.
 
@@ -156,3 +159,14 @@ Wymagane testy: kompilacja XAML, otwarcie nagrania, synchronizacja suwaka i czas
 - pozostałe polecenia menu kontekstowego (początek/koniec, zdarzenie, OCR, zrzut klatki i reset) pozostają dostępne.
 
 Wymagany test: prawy przycisk myszy na obrazie i czarnym obszarze podglądu, każdy tryb skalowania, oznaczenie aktywnej opcji, reset widoku oraz zachowanie proporcji i centralnego położenia obrazu.
+
+## Dwunasty zakres — obsługa operatora, dostępność i oś czasu
+
+- przeprojektowanie zakładki Archiwum NVR: odrębny wybór kanału wyszukiwania, czytelna tabela wyników i osobna, zwijana sekcja odtwarzania synchronicznego;
+- rozdzielenie kanału zapytania archiwum od kanałów podglądu Live i multiview;
+- przyciski zoomu/resetu, skala widocznego czasu, odczyt czasu/kanału/rekordu pod kursorem oraz wyższy pas osi dla skali godzin i nagrań;
+- ujednolicenie kart, etykiet oraz komunikatów w podzakładkach Live/PTZ, Archiwum i Urządzenia;
+- większe cele przycisków, wyraźny fokus klawiatury, poprawiona widoczność stanu wyłączonego i opisy/regiony statusów dla technologii asystujących;
+- wskaźnik aktywności obejmuje wyszukiwanie i pobieranie; statusy informują o operacji i wynikach.
+
+Weryfikacja automatyczna bieżącego kodu: Release build bez ostrzeżeń i 70/70 testów. Ręcznie sprawdzić układ na małym i dużym oknie, pełny ekran, klawiaturę/czytnik ekranu, oś po kliknięciu i przeciągnięciu oraz działania na docelowym NVR. Brak ręcznego testu nie powinien być opisywany jako potwierdzone działanie sprzętowe.
