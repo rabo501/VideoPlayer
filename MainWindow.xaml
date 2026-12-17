@@ -813,9 +813,9 @@
                     <!-- 3. Wbudowany podgląd kamer i archiwum Dahua IP -->
                     <Grid x:Name="DahuaViewportLayer" Visibility="Collapsed" Background="#0B0E14">
                         <Grid.RowDefinitions>
-                            <RowDefinition Height="*" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="3*" MinHeight="180" />
+                            <RowDefinition Height="8" />
+                            <RowDefinition Height="*" MinHeight="120" />
                         </Grid.RowDefinitions>
 
                         <!-- Ekran wielokanałowy Dahua -->
@@ -838,8 +838,24 @@
                             </Grid>
                         </Border>
 
+                        <!-- Uchwyt reguluje podział obrazu i dolnych kontrolek Dahua. -->
+                        <GridSplitter Grid.Row="1" Height="8" HorizontalAlignment="Stretch"
+                                      VerticalAlignment="Stretch" Background="Transparent"
+                                      ResizeDirection="Rows" ResizeBehavior="PreviousAndNext"
+                                      ShowsPreview="True" Cursor="SizeNS"
+                                      ToolTip="Przeciągnij, aby zmienić wysokość podglądu kamer" />
+
+                        <!-- Dolny panel może być zmniejszony; jego zawartość pozostaje dostępna przez przewijanie. -->
+                        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto"
+                                      HorizontalScrollBarVisibility="Disabled" CanContentScroll="False">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+
                         <!-- Szybki pasek kanałów po nazwie -->
-                        <Border Grid.Row="1" Background="#161A23" BorderBrush="#343B48" BorderThickness="0,1,0,0" Padding="8,6">
+                        <Border Grid.Row="0" Background="#161A23" BorderBrush="#343B48" BorderThickness="0,1,0,0" Padding="8,6">
                             <StackPanel>
                                 <DockPanel Margin="0,0,0,4">
                                     <TextBlock Text="KANAŁY:" FontSize="11" FontWeight="Bold" Foreground="#CBD5E1" VerticalAlignment="Center" />
@@ -856,9 +872,16 @@
                         </Border>
 
                         <!-- Wspólna oś czasu odtwarzania archiwalnego Dahua -->
-                        <Border Grid.Row="2" Background="#171D29" BorderBrush="#344155" BorderThickness="0,1,0,0" Padding="9,6">
-                            <StackPanel>
-                                <DockPanel Margin="0,0,0,4">
+                        <Border Grid.Row="1" Background="#171D29" BorderBrush="#344155" BorderThickness="0,1,0,0" Padding="9,6">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <DockPanel Grid.Row="0" Margin="0,0,0,4">
                                     <TextBlock Text="ODTWARZANIE ARCHIWUM DAHUA" Foreground="#F8FAFC" FontWeight="Bold" FontSize="11" />
                                     <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
                                         <TextBlock x:Name="DahuaTimelineHoverText" Text="Najedź na oś, aby odczytać czas" Foreground="#CBD5E1" FontSize="10" VerticalAlignment="Center" Margin="0,0,10,0" />
@@ -869,17 +892,17 @@
                                         <Button Content="Reset" Click="DahuaTimelineZoom_Click" Tag="reset" Padding="6,1" Margin="1,0,0,1" ToolTip="Pokaż całą dobę" />
                                     </StackPanel>
                                 </DockPanel>
-                                <Slider x:Name="DahuaPlaybackPositionSlider" Minimum="0" Maximum="3600" Value="0"
+                                <Slider Grid.Row="1" x:Name="DahuaPlaybackPositionSlider" Minimum="0" Maximum="3600" Value="0"
                                         Margin="24,0,8,0" IsEnabled="False" IsMoveToPointEnabled="True"
                                         AutomationProperties.Name="Pozycja odtwarzania archiwum"
                                         PreviewMouseLeftButtonDown="DahuaPlaybackSlider_MouseLeftButtonDown"
                                         PreviewMouseLeftButtonUp="DahuaPlaybackSlider_MouseLeftButtonUp"
                                         ValueChanged="DahuaPlaybackPositionSlider_ValueChanged"
                                         TickFrequency="1" IsSnapToTickEnabled="False" />
-                                <TextBlock Text="Zielony pas oznacza nagranie. Kliknij, aby rozpocząć lub przewinąć; przeciągnij, aby zaznaczyć fragment. Kółko myszy także zmienia powiększenie."
+                                <TextBlock Grid.Row="2" Text="Zielony pas oznacza nagranie. Kliknij, aby rozpocząć lub przewinąć; przeciągnij, aby zaznaczyć fragment. Kółko myszy także zmienia powiększenie."
                                            Foreground="#94A3B8" FontSize="10" Margin="2,2,0,3" />
-                                <Border Background="#101722" BorderBrush="#344155" BorderThickness="1" CornerRadius="4" Padding="5,3" Margin="0,4,0,4">
-                                    <Canvas x:Name="DahuaRecordingTimelineCanvas" Height="56" ClipToBounds="True" Background="Transparent"
+                                <Border Grid.Row="3" Background="#101722" BorderBrush="#344155" BorderThickness="1" CornerRadius="4" Padding="5,3" Margin="0,4,0,4">
+                                    <Canvas x:Name="DahuaRecordingTimelineCanvas" MinHeight="56" ClipToBounds="True" Background="Transparent"
                                             SizeChanged="DahuaRecordingTimelineCanvas_SizeChanged"
                                             PreviewMouseLeftButtonDown="DahuaRecordingTimelineCanvas_MouseLeftButtonDown"
                                             PreviewMouseMove="DahuaRecordingTimelineCanvas_MouseMove"
@@ -889,7 +912,7 @@
                                             MouseWheel="DahuaRecordingTimelineCanvas_MouseWheel"
                                             MouseRightButtonDown="DahuaRecordingTimelineCanvas_ResetZoom" />
                                 </Border>
-                                <DockPanel>
+                                <DockPanel Grid.Row="4">
                                     <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
                                         <Button Content="Ⅱ Pauza / Wznów" Click="DahuaToggleSynchronizedPlayback_Click" Padding="10,4" Margin="0,0,5,0" />
                                         <Button Content="■ Stop" Click="DahuaStopSynchronizedPlayback_Click" Style="{StaticResource DahuaRedButton}" Padding="10,4" Margin="0,0,8,0" ToolTip="Zatrzymaj odtwarzanie na wszystkich kanałach" AutomationProperties.Name="Zatrzymaj zsynchronizowane odtwarzanie" />
@@ -910,8 +933,10 @@
                                     </StackPanel>
                                     <TextBlock x:Name="DahuaPlaybackSyncStatusText" Text="{Binding Dahua.PlaybackSyncStatusText}" Foreground="#CBD5E1" FontSize="11" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite" />
                                 </DockPanel>
-                            </StackPanel>
+                            </Grid>
                         </Border>
+                            </Grid>
+                        </ScrollViewer>
                     </Grid>
                 </Grid>
             </Border>
@@ -1326,6 +1351,9 @@
 
                                 <!-- Podzakładka 3.1: Archiwum NVR -->
                                 <TabItem Header="Archiwum NVR">
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                                  HorizontalScrollBarVisibility="Disabled"
+                                                  Padding="0,4,5,0">
                                     <Grid Margin="0,4,0,0">
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="Auto" />
@@ -1452,7 +1480,7 @@
                                                     <TextBlock x:Name="DahuaArchiveResultCountText" Text="Brak wyników" DockPanel.Dock="Right"
                                                                Foreground="#94A3B8" FontSize="11" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
                                                 </DockPanel>
-                                                <DataGrid x:Name="DahuaArchiveRecordsGrid" Grid.Row="1" MinHeight="110" AutoGenerateColumns="False"
+                                                <DataGrid x:Name="DahuaArchiveRecordsGrid" Grid.Row="1" MinHeight="110" MaxHeight="280" AutoGenerateColumns="False"
                                                       ItemsSource="{Binding Dahua.ArchiveRecords}"
                                                       IsReadOnly="True" SelectionMode="Single" SelectionUnit="FullRow"
                                                       CanUserAddRows="False" CanUserDeleteRows="False"
@@ -1511,6 +1539,7 @@
                                             </Grid>
                                         </StackPanel>
                                     </Grid>
+                                    </ScrollViewer>
                                 </TabItem>
 
                                 <!-- Podzakładka 3.2: Konfiguracja urządzeń Dahua (zastępuje DahuaConfigurationWindow) -->
